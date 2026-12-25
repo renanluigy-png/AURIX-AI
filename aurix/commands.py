@@ -107,11 +107,11 @@ def normalize_command_text(text: str) -> str:
     """Normalize a transcript and remove an optional spoken wake-word prefix."""
     normalized = normalize_text(text)
     normalized = re.sub(
-        r"^(?:(?:hey|ei|ok|okay)\s+)?(?:jarvis|aurix)\\b[\\s,:-]*",
+        r"^(?:(?:hey|ei|ok|okay)\s+)?(?:jarvis|aurix)\b[\s,:-]*",
         "",
         normalized,
     ).strip()
-    normalized = re.sub(r"\\s+(?:por favor|para mim|pra mim|please)$", "", normalized)
+    normalized = re.sub(r"\s+(?:por favor|para mim|pra mim|please)$", "", normalized)
     return normalized.strip()
 
 
