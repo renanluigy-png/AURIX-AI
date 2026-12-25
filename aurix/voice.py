@@ -352,7 +352,7 @@ class VoiceService(QThread):
                 if total_uncompressed > max_extracted_bytes:
                     raise RuntimeError("O modelo extraído excederia o limite de 150 MB.")
                 for member in members:
-                    if "\\x00" in member.filename:
+                    if chr(0) in member.filename:
                         raise RuntimeError("O arquivo de modelo contém um nome de arquivo inválido.")
                     destination = (root / member.filename).resolve()
                     if destination != root_resolved and root_resolved not in destination.parents:
