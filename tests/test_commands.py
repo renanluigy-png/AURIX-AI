@@ -40,6 +40,12 @@ class CommandParsingTests(unittest.TestCase):
             ParsedCommand("control_media", "volume_up"),
         )
 
+    def test_accepts_polite_suffix(self):
+        self.assertEqual(
+            parse_command("aumenta o volume por favor"),
+            ParsedCommand("control_media", "volume_up"),
+        )
+
     def test_pause_music(self):
         self.assertEqual(
             parse_command("pausa a música"),
