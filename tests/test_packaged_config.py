@@ -69,6 +69,45 @@ class PackagedAppConfigTests(unittest.TestCase):
                 settings = config.Settings.load()
             self.assertEqual(settings.speech_provider, "google")
 
+    def test_corrupt_boolean_preferences_fail_safe_and_are_repaired(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = Path(temporary) / "data"
+            data_dir.mkdir()
+            settings_path = data_dir / "settings.json"
+            settings_path.write_text(
+                json.dumps({
+                    "wake_word_enabled": "false",
+                    "tts_enabled": None,
+                    "start_with_windows": "0",
+                    "first_run_complete": "yes",
+                }),
+                encoding="utf-8",
+            )
+            with patch.object(config, "APP_DATA_DIR", data_dir), patch.object(
+                config, "SETTINGS_PATH", settings_path
+            ):
+                settings = config.Settings.load()
+            self.assertFalse(settings.wake_word_enabled)
+            self.assertTrue(settings.tts_enabled)
+            self.assertFalse(settings.start_with_windows)
+            self.assertFalse(settings.first_run_complete)
+            repaired = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertIs(repaired["wake_word_enabled"], False)
+            self.assertIs(repaired["tts_enabled"], True)
+            self.assertIs(repaired["start_with_windows"], False)
+
+    def test_invalid_or_non_finite_wake_threshold_uses_safe_default(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = Path(temporary) / "data"
+            data_dir.mkdir()
+            settings_path = data_dir / "settings.json"
+            settings_path.write_text('{"wake_threshold": "nan"}', encoding="utf-8")
+            with patch.object(config, "APP_DATA_DIR", data_dir), patch.object(
+                config, "SETTINGS_PATH", settings_path
+            ), patch.dict(os.environ, {"AURIX_WAKE_THRESHOLD": "invalid"}):
+                settings = config.Settings.load()
+            self.assertEqual(settings.wake_threshold, 0.55)
+
     def test_explicit_google_speech_provider_is_preserved(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             data_dir = Path(temporary) / "data"
