@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
@@ -41,16 +42,32 @@ class PackagedAppConfigTests(unittest.TestCase):
             data_dir = Path(temporary) / "data"
             data_dir.mkdir()
             settings_path = data_dir / "settings.json"
-            settings_path.write_text('{"speech_provider": "unknown"}', encoding="utf-8")
+            with patch.object(config, "APP_DATA_DIR", data_dir), patch.object(
+                config, "SETTINGS_PATH", settings_path
+            ):
+                for invalid_provider in ("unknown", {"unexpected": True}, None):
+                    settings_path.write_text(
+                        json.dumps({"speech_provider": invalid_provider}),
+                        encoding="utf-8",
+                    )
+                    settings = config.Settings.load()
+                    self.assertEqual(settings.speech_provider, "vosk")
+                    self.assertEqual(
+                        json.loads(settings_path.read_text(encoding="utf-8"))["speech_provider"],
+                        "vosk",
+                    )
+
+    def test_speech_provider_value_is_normalized(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = Path(temporary) / "data"
+            data_dir.mkdir()
+            settings_path = data_dir / "settings.json"
+            settings_path.write_text('{"speech_provider": " GOOGLE "}', encoding="utf-8")
             with patch.object(config, "APP_DATA_DIR", data_dir), patch.object(
                 config, "SETTINGS_PATH", settings_path
             ):
                 settings = config.Settings.load()
-            self.assertEqual(settings.speech_provider, "vosk")
-            self.assertEqual(
-                __import__("json").loads(settings_path.read_text(encoding="utf-8"))["speech_provider"],
-                "vosk",
-            )
+            self.assertEqual(settings.speech_provider, "google")
 
     def test_explicit_google_speech_provider_is_preserved(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
