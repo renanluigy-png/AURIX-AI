@@ -234,8 +234,10 @@ def execute_command(command: ParsedCommand) -> str:
     if command.name == "date":
         return f"Hoje é {datetime.now().strftime('%d/%m/%Y')}."
     if command.name == "search_web":
-        webbrowser.open("https://www.google.com/search?q=" + quote_plus(command.argument))
-        return f"Pesquisei por “{command.argument}” no navegador."
+        url = "https://www.google.com/search?q=" + quote_plus(command.argument)
+        if not webbrowser.open(url, new=2):
+            return "Não consegui solicitar ao navegador a abertura dessa pesquisa."
+        return f"Solicitei ao navegador uma pesquisa por “{command.argument}”."
     if command.name == "open_app":
         return _open_app(command.argument)
 
@@ -293,20 +295,23 @@ def _open_app(name: str) -> str:
 
     try:
         if target.kind == "url":
-            webbrowser.open(target.value)
+            if not webbrowser.open(target.value, new=2):
+                return f"Não consegui solicitar a abertura de {APP_DISPLAY_NAMES[name]} ao navegador."
         elif target.kind == "uri":
             if sys.platform == "win32":
                 try:
                     os.startfile(target.value)  # type: ignore[attr-defined]
                 except OSError:
                     if target.fallback_url:
-                        webbrowser.open(target.fallback_url)
+                        if not webbrowser.open(target.fallback_url, new=2):
+                            return f"Não consegui abrir {APP_DISPLAY_NAMES[name]} pelo navegador."
                     else:
                         raise
             elif target.fallback_url:
-                webbrowser.open(target.fallback_url)
-            else:
-                webbrowser.open(target.value)
+                if not webbrowser.open(target.fallback_url, new=2):
+                    return f"Não consegui abrir {APP_DISPLAY_NAMES[name]} pelo navegador."
+            elif not webbrowser.open(target.value, new=2):
+                return f"Não consegui abrir {APP_DISPLAY_NAMES[name]} pelo navegador."
         elif target.kind == "executable":
             executable = _resolve_executable(target.value)
             if executable is None:
