@@ -17,9 +17,9 @@ Manter o assistente ativo em segundo plano no Windows. O HUD só aparece quando 
 
 1. Um fluxo de áudio de 16 kHz é processado localmente por openWakeWord.
 2. Após detectar “Hey Jarvis”, o HUD aparece e o assistente coleta um trecho curto, encerrando após silêncio ou limite máximo.
-3. Por padrão, SpeechRecognition envia o trecho para Google Speech Recognition, com idioma pt-BR. A transcrição local opcional via Vosk pode ser configurada com AURIX_SPEECH_PROVIDER=vosk e AURIX_VOSK_MODEL_PATH.
-4. A transcrição passa primeiro pelo parser de comandos conhecidos. Somente se não corresponder a um comando permitido é enviada ao provedor conversacional.
-5. Em pedidos por voz, a resposta pode ser falada por pyttsx3.
+3. Por padrão, a configuração do aplicativo usa Vosk para transcrição local em português. O modelo é baixado para a pasta de dados do usuário na primeira utilização. A opção Google usa SpeechRecognition com idioma pt-BR e envia o trecho de áudio ao serviço externo.
+4. A transcrição passa primeiro pelo parser de comandos conhecidos, incluindo aplicativos, mídia/volume, pastas padrão, sites conhecidos, data e hora. Comandos simples são executados localmente sem uma chamada ao modelo. Pedidos em linguagem natural e tarefas compostas seguem para o provedor conversacional.
+5. Em pedidos por voz, a resposta pode ser falada por pyttsx3. O reconhecimento da palavra de ativação permanece separado da transcrição do pedido.
 
 O modelo openWakeWord pré-treinado é em inglês e reconhece “Hey Jarvis”, não somente “Jarvis”. O modelo é baixado na primeira execução; o resultado varia com o ambiente acústico.
 
