@@ -19,7 +19,7 @@ Manter o assistente ativo em segundo plano no Windows. O HUD só aparece quando 
 1. Um fluxo de áudio de 16 kHz é processado localmente por openWakeWord.
 2. Após detectar “Hey Jarvis”, o HUD aparece e o assistente coleta um trecho curto, encerrando após silêncio ou limite máximo.
 3. Por padrão, Vosk transcreve o trecho localmente em pt-BR. O modelo de aproximadamente 31 MB é baixado uma vez para a pasta de dados do usuário. Google Speech Recognition continua disponível como opção explícita.
-4. A transcrição passa primeiro pelo parser de comandos conhecidos. Somente se não corresponder a um comando permitido é enviada ao provedor conversacional local Ollama (Qwen 2.5 3B por padrão).
+4. A transcrição passa primeiro pelo parser de comandos conhecidos, incluindo aplicativos, mídia/volume, pastas padrão, sites conhecidos, endereços HTTP/HTTPS, data e hora. Comandos simples são executados localmente sem uma chamada ao modelo. Pedidos em linguagem natural e tarefas compostas seguem para o provedor conversacional local Ollama (Qwen 2.5 3B por padrão).
 5. Em pedidos por voz, TugaPhone converte o texto para IPA pt-BR e Kokoro v1.0 gera áudio neural com a voz Dora. O modelo FP16 e o pacote de vozes são baixados sob demanda, fixados a uma versão upstream e validados por SHA-256 antes do uso. O áudio é reproduzido localmente; pyttsx3 é o fallback se a voz neural falhar.
 
 O modelo openWakeWord pré-treinado é em inglês e reconhece “Hey Jarvis”, não somente “Jarvis”. O modelo é baixado na primeira execução; o resultado varia com o ambiente acústico.
