@@ -25,6 +25,24 @@ class AssistantBrainTests(unittest.TestCase):
     def test_simple_date_command_has_a_fast_path(self):
         self.assertEqual(_simple_local_command("Que horas são?").name, "time")
 
+    def test_voice_media_command_has_a_fast_path_without_ai(self):
+        self.assertEqual(
+            _simple_local_command("Hey Jarvis, aumenta o volume"),
+            ParsedCommand("control_media", "volume_up"),
+        )
+
+    def test_voice_website_command_has_a_fast_path_without_ai(self):
+        self.assertEqual(
+            _simple_local_command("Abra o YouTube"),
+            ParsedCommand("open_website", "https://www.youtube.com/"),
+        )
+
+    def test_voice_folder_command_has_a_fast_path_without_ai(self):
+        self.assertEqual(
+            _simple_local_command("Abra minha pasta de downloads"),
+            ParsedCommand("open_folder", "downloads"),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
