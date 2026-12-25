@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import queue
-import shutil
 import threading
 import time
 import zipfile
@@ -326,18 +325,41 @@ class VoiceService(QThread):
         archive = root / (model_name + ".zip")
         url = "https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip"
         self.status_changed.emit("Baixando o modelo de português (~31 MB) para reconhecimento local…")
+        max_archive_bytes = 100 * 1024 * 1024
+        max_extracted_bytes = 150 * 1024 * 1024
+        max_archive_members = 5000
         try:
             with urlopen(url, timeout=45) as response, archive.open("wb") as output:
                 content_length = response.headers.get("Content-Length")
-                if content_length and int(content_length) > 100 * 1024 * 1024:
+                if content_length and content_length.isdigit() and int(content_length) > max_archive_bytes:
                     raise RuntimeError("O tamanho do modelo recebido excede o limite esperado.")
-                shutil.copyfileobj(response, output)
+                downloaded = 0
+                while True:
+                    chunk = response.read(512 * 1024)
+                    if not chunk:
+                        break
+                    downloaded += len(chunk)
+                    if downloaded > max_archive_bytes:
+                        raise RuntimeError("O download do modelo excedeu o limite de 100 MB.")
+                    output.write(chunk)
+
             with zipfile.ZipFile(archive) as compressed:
                 root_resolved = root.resolve()
-                for member in compressed.infolist():
+                members = compressed.infolist()
+                if len(members) > max_archive_members:
+                    raise RuntimeError("O arquivo de modelo contém itens demais.")
+                total_uncompressed = sum(member.file_size for member in members)
+                if total_uncompressed > max_extracted_bytes:
+                    raise RuntimeError("O modelo extraído excederia o limite de 150 MB.")
+                for member in members:
+                    if "\\x00" in member.filename:
+                        raise RuntimeError("O arquivo de modelo contém um nome de arquivo inválido.")
                     destination = (root / member.filename).resolve()
                     if destination != root_resolved and root_resolved not in destination.parents:
                         raise RuntimeError("O arquivo de modelo contém um caminho inválido.")
+                    unix_mode = (member.external_attr >> 16) & 0o170000
+                    if unix_mode == 0o120000:
+                        raise RuntimeError("O arquivo de modelo contém um link simbólico não permitido.")
                 compressed.extractall(root)
         except Exception:
             try:
