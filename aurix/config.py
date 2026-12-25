@@ -111,11 +111,18 @@ class Settings:
         else:
             values.setdefault("performance_migrated", True)
 
-        speech_provider = values.get("speech_provider", "vosk")
+        raw_speech_provider = values.get("speech_provider", "vosk")
+        speech_provider = (
+            raw_speech_provider.strip().lower()
+            if isinstance(raw_speech_provider, str)
+            else ""
+        )
         speech_provider_repaired = speech_provider not in {"vosk", "google"}
         if speech_provider_repaired:
             # Fail closed: corrupted preferences must never silently upload audio.
             values["speech_provider"] = "vosk"
+        else:
+            values["speech_provider"] = speech_provider
 
         try:
             settings = cls(**values)
