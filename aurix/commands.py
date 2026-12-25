@@ -106,11 +106,13 @@ def normalize_text(text: str) -> str:
 def normalize_command_text(text: str) -> str:
     """Normalize a transcript and remove an optional spoken wake-word prefix."""
     normalized = normalize_text(text)
-    return re.sub(
-        r"^(?:(?:hey|ei|ok|okay)\s+)?(?:jarvis|aurix)\b[\s,:-]*",
+    normalized = re.sub(
+        r"^(?:(?:hey|ei|ok|okay)\s+)?(?:jarvis|aurix)\\b[\\s,:-]*",
         "",
         normalized,
     ).strip()
+    normalized = re.sub(r"\\s+(?:por favor|para mim|pra mim|please)$", "", normalized)
+    return normalized.strip()
 
 
 def _clean_argument(value: str) -> str:
@@ -195,7 +197,7 @@ def parse_command(text: str) -> ParsedCommand | None:
 
     open_match = re.match(
         r"^(?:por favor[,]?\s+)?(?:abra|abrir|abre|inicie|iniciar|inicia|execute|executa|lance|lancar|open|start)\s+"
-        r"(?:(?:o|a|os|as)\s+)?(?:(?:aplicativo|app|programa|site|pagina)\s+)?(.+)$",
+        r"(?:(?:o|a|os|as)\s+)?(?:(?:aplicativo|app|programa)\s+)?(.+)$",
         normalized,
     )
     if open_match:
