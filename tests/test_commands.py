@@ -88,6 +88,12 @@ class CommandParsingTests(unittest.TestCase):
             ParsedCommand("open_website", "https://www.youtube.com/"),
         )
 
+    def test_open_website_with_natural_site_prefix(self):
+        self.assertEqual(
+            parse_command("Hey Jarvis, abra o site do YouTube por favor"),
+            ParsedCommand("open_website", "https://www.youtube.com/"),
+        )
+
     def test_open_explicit_domain(self):
         self.assertEqual(
             parse_command("abra example.com"),
