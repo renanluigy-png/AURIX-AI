@@ -297,6 +297,11 @@ class VoiceService(QThread):
         provider = os.getenv("AURIX_SPEECH_PROVIDER", "vosk").strip().lower()
         if provider == "vosk":
             return self._transcribe_vosk(raw_audio)
+        if provider != "google":
+            raise RuntimeError(
+                f"Provedor de reconhecimento inválido ({provider or 'vazio'}). "
+                "Selecione Local (Vosk) ou Online (Google) nas configurações."
+            )
 
         import speech_recognition as sr
 
