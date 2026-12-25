@@ -14,6 +14,7 @@ from aurix.commands import (
     APP_ALIASES,
     ParsedCommand,
     execute_command,
+    normalize_command_text,
     normalize_text,
     parse_command,
 )
@@ -41,7 +42,7 @@ def _simple_local_command(prompt: str) -> ParsedCommand | None:
     if parsed is None:
         return None
 
-    normalized = normalize_text(prompt)
+    normalized = normalize_command_text(prompt)
     if parsed.name == "time":
         return parsed if normalized in {"que horas sao", "horas sao", "hora atual", "what time is it"} else None
     if parsed.name == "date":
@@ -58,6 +59,9 @@ def _simple_local_command(prompt: str) -> ParsedCommand | None:
         requested = match.group(1).strip()
         requested = re.sub(r"\s+(?:por favor|para mim|please)$", "", requested)
         return parsed if requested in APP_ALIASES else None
+
+    if parsed.name in {"control_media", "open_folder", "open_website"}:
+        return parsed
 
     if parsed.name == "search_web":
         # If the user asks for a summary/explanation as well, the model should interpret it.
@@ -300,7 +304,6 @@ class AssistantBrain:
                         status_callback(f"Baixando modelo local… {percent}%")
                     else:
                         status_callback(f"Preparando modelo local… {status[:72]}")
-
 
     def _remember(self, role: str, content: str) -> None:
         self.history.append({"role": role, "content": content})
