@@ -1,8 +1,9 @@
 """Unit tests for safe command parsing; no microphone or GUI needed."""
 
 import unittest
+from unittest.mock import patch
 
-from aurix.commands import ParsedCommand, normalize_text, parse_command
+from aurix.commands import ParsedCommand, execute_command, normalize_text, parse_command
 
 
 class CommandParsingTests(unittest.TestCase):
@@ -33,11 +34,83 @@ class CommandParsingTests(unittest.TestCase):
             ParsedCommand("search_web", "documentacao do python"),
         )
 
+    def test_accepts_wake_word_before_command(self):
+        self.assertEqual(
+            parse_command("Hey Jarvis, aumenta o volume"),
+            ParsedCommand("control_media", "volume_up"),
+        )
+
+    def test_pause_music(self):
+        self.assertEqual(
+            parse_command("pausa a música"),
+            ParsedCommand("control_media", "play_pause"),
+        )
+
+    def test_next_track(self):
+        self.assertEqual(
+            parse_command("pule a música"),
+            ParsedCommand("control_media", "next"),
+        )
+
+    def test_previous_track(self):
+        self.assertEqual(
+            parse_command("música anterior"),
+            ParsedCommand("control_media", "previous"),
+        )
+
+    def test_volume_down(self):
+        self.assertEqual(
+            parse_command("abaixa o volume"),
+            ParsedCommand("control_media", "volume_down"),
+        )
+
+    def test_mute(self):
+        self.assertEqual(
+            parse_command("silencie o áudio"),
+            ParsedCommand("control_media", "mute"),
+        )
+
+    def test_open_downloads_folder(self):
+        self.assertEqual(
+            parse_command("abra minha pasta de downloads"),
+            ParsedCommand("open_folder", "downloads"),
+        )
+
+    def test_open_documents_folder(self):
+        self.assertEqual(
+            parse_command("abre documentos"),
+            ParsedCommand("open_folder", "documents"),
+        )
+
+    def test_open_known_website(self):
+        self.assertEqual(
+            parse_command("abra o YouTube"),
+            ParsedCommand("open_website", "https://www.youtube.com/"),
+        )
+
+    def test_open_explicit_domain(self):
+        self.assertEqual(
+            parse_command("abra example.com"),
+            ParsedCommand("open_website", "https://example.com"),
+        )
+
     def test_unknown_command_is_not_executed(self):
         self.assertIsNone(parse_command("execute format c:"))
 
     def test_arbitrary_shell_is_not_a_command(self):
         self.assertIsNone(parse_command("abra cmd e apague todos os arquivos"))
+
+    def test_media_command_uses_validated_tool(self):
+        with patch("aurix.agent_tools.execute_tool", return_value="Volume aumentado.") as tool:
+            result = execute_command(ParsedCommand("control_media", "volume_up"))
+        self.assertEqual(result, "Volume aumentado.")
+        tool.assert_called_once_with("control_media", {"action": "volume_up"})
+
+    def test_folder_command_uses_validated_tool(self):
+        with patch("aurix.agent_tools.execute_tool", return_value="Pasta aberta.") as tool:
+            result = execute_command(ParsedCommand("open_folder", "downloads"))
+        self.assertEqual(result, "Pasta aberta.")
+        tool.assert_called_once_with("open_known_folder", {"folder": "downloads"})
 
 
 if __name__ == "__main__":
