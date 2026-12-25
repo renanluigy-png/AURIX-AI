@@ -118,6 +118,17 @@ class CommandParsingTests(unittest.TestCase):
         self.assertEqual(result, "Volume aumentado.")
         tool.assert_called_once_with("control_media", {"action": "volume_up"})
 
+    def test_search_command_reports_browser_failure(self):
+        with patch("aurix.commands.webbrowser.open", return_value=False):
+            result = execute_command(ParsedCommand("search_web", "python"))
+        self.assertIn("Não consegui", result)
+
+    def test_search_command_reports_browser_request(self):
+        with patch("aurix.commands.webbrowser.open", return_value=True) as browser:
+            result = execute_command(ParsedCommand("search_web", "python"))
+        self.assertIn("Solicitei", result)
+        browser.assert_called_once()
+
     def test_folder_command_uses_validated_tool(self):
         with patch("aurix.agent_tools.execute_tool", return_value="Pasta aberta.") as tool:
             result = execute_command(ParsedCommand("open_folder", "downloads"))
