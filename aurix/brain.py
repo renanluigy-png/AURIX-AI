@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import urllib.error
 import urllib.request
 from typing import Callable
@@ -80,6 +81,7 @@ class AssistantBrain:
     def __init__(self) -> None:
         self.provider = os.getenv("AURIX_LLM_PROVIDER", "auto").strip().lower()
         self.history: list[dict[str, str]] = []
+        self._ollama_verified_at: dict[str, float] = {}
 
     def respond(self, prompt: str, status_callback: Callable[[str], None] | None = None) -> str:
         direct_command = _simple_local_command(prompt)
@@ -269,9 +271,16 @@ class AssistantBrain:
         model: str,
         status_callback: Callable[[str], None] | None = None,
     ) -> None:
-        """Check the local model and report progress while downloading it if needed."""
+        """Check once per short cache window; pull and report progress only when missing."""
+        cache_key = f"{base_url.rstrip('/')}/{model}"
+        now = time.monotonic()
+        verified_at = self._ollama_verified_at.get(cache_key)
+        if verified_at is not None and now - verified_at < 120:
+            return
+
         try:
             self._ollama_post(base_url, "api/show", {"model": model}, timeout=8)
+            self._ollama_verified_at[cache_key] = now
             return
         except urllib.error.HTTPError as exc:
             if exc.code != 404:
@@ -304,6 +313,7 @@ class AssistantBrain:
                         status_callback(f"Baixando modelo local… {percent}%")
                     else:
                         status_callback(f"Preparando modelo local… {status[:72]}")
+        self._ollama_verified_at[cache_key] = time.monotonic()
 
     def _remember(self, role: str, content: str) -> None:
         self.history.append({"role": role, "content": content})
