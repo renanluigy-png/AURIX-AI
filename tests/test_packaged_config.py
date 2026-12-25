@@ -36,6 +36,34 @@ class PackagedAppConfigTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("gerenciada pelo Windows", message)
 
+    def test_invalid_speech_provider_is_repaired_to_local_vosk(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = Path(temporary) / "data"
+            data_dir.mkdir()
+            settings_path = data_dir / "settings.json"
+            settings_path.write_text('{"speech_provider": "unknown"}', encoding="utf-8")
+            with patch.object(config, "APP_DATA_DIR", data_dir), patch.object(
+                config, "SETTINGS_PATH", settings_path
+            ):
+                settings = config.Settings.load()
+            self.assertEqual(settings.speech_provider, "vosk")
+            self.assertEqual(
+                __import__("json").loads(settings_path.read_text(encoding="utf-8"))["speech_provider"],
+                "vosk",
+            )
+
+    def test_explicit_google_speech_provider_is_preserved(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            data_dir = Path(temporary) / "data"
+            data_dir.mkdir()
+            settings_path = data_dir / "settings.json"
+            settings_path.write_text('{"speech_provider": "google"}', encoding="utf-8")
+            with patch.object(config, "APP_DATA_DIR", data_dir), patch.object(
+                config, "SETTINGS_PATH", settings_path
+            ):
+                settings = config.Settings.load()
+            self.assertEqual(settings.speech_provider, "google")
+
 
 if __name__ == "__main__":
     unittest.main()
