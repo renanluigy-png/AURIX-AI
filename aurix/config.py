@@ -111,6 +111,12 @@ class Settings:
         else:
             values.setdefault("performance_migrated", True)
 
+        speech_provider = values.get("speech_provider", "vosk")
+        speech_provider_repaired = speech_provider not in {"vosk", "google"}
+        if speech_provider_repaired:
+            # Fail closed: corrupted preferences must never silently upload audio.
+            values["speech_provider"] = "vosk"
+
         try:
             settings = cls(**values)
             env_threshold = os.getenv("AURIX_WAKE_THRESHOLD")
@@ -118,7 +124,7 @@ class Settings:
                 0.1,
                 min(0.95, float(env_threshold if env_threshold is not None else settings.wake_threshold)),
             )
-            if migrated:
+            if migrated or speech_provider_repaired:
                 settings.save()
             return settings
         except (TypeError, ValueError):
