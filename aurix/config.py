@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 from dataclasses import asdict, dataclass
@@ -95,19 +96,84 @@ class Settings:
             raw = {}
         allowed = set(cls.__dataclass_fields__)
         values = {key: value for key, value in raw.items() if key in allowed}
+        defaults = cls()
+        repaired = False
 
-        migrated = False
+        # JSON is user-editable and can be partially corrupted. In particular, never
+        # treat strings such as "false" as truthy for microphone/autostart switches.
+        boolean_fields = (
+            "wake_word_enabled",
+            "tts_enabled",
+            "start_with_windows",
+            "first_run_complete",
+            "model_migrated",
+            "performance_migrated",
+        )
+        for field_name in boolean_fields:
+            if field_name in values and type(values[field_name]) is not bool:
+                values[field_name] = getattr(defaults, field_name)
+                repaired = True
+
+        raw_threshold = values.get("wake_threshold", defaults.wake_threshold)
+        if (
+            isinstance(raw_threshold, bool)
+            or not isinstance(raw_threshold, (int, float))
+            or not math.isfinite(float(raw_threshold))
+        ):
+            raw_threshold = defaults.wake_threshold
+            repaired = True
+        threshold = float(raw_threshold)
+        env_threshold = os.getenv("AURIX_WAKE_THRESHOLD")
+        if env_threshold is not None:
+            try:
+                override_threshold = float(env_threshold)
+                if math.isfinite(override_threshold):
+                    threshold = override_threshold
+            except (TypeError, ValueError):
+                pass
+        values["wake_threshold"] = max(0.1, min(0.95, threshold))
+
+        raw_provider = values.get("llm_provider", defaults.llm_provider)
+        if isinstance(raw_provider, str) and raw_provider.strip().lower() in {"ollama", "openai", "none"}:
+            normalized_provider = raw_provider.strip().lower()
+            if "llm_provider" in values and values["llm_provider"] != normalized_provider:
+                repaired = True
+            values["llm_provider"] = normalized_provider
+        elif "llm_provider" in values:
+            values["llm_provider"] = defaults.llm_provider
+            repaired = True
+
+        raw_model = values.get("ollama_model", defaults.ollama_model)
+        if isinstance(raw_model, str) and raw_model.strip() and len(raw_model.strip()) <= 120:
+            normalized_model = raw_model.strip()
+            if "ollama_model" in values and values["ollama_model"] != normalized_model:
+                repaired = True
+            values["ollama_model"] = normalized_model
+        elif "ollama_model" in values:
+            values["ollama_model"] = defaults.ollama_model
+            repaired = True
+
+        raw_vosk_path = values.get("vosk_model_path", defaults.vosk_model_path)
+        if isinstance(raw_vosk_path, str) and len(raw_vosk_path) <= 4096:
+            normalized_path = raw_vosk_path.strip()
+            if "vosk_model_path" in values and values["vosk_model_path"] != normalized_path:
+                repaired = True
+            values["vosk_model_path"] = normalized_path
+        elif "vosk_model_path" in values:
+            values["vosk_model_path"] = defaults.vosk_model_path
+            repaired = True
+
         # Earlier installers selected a heavier 7B model by default. Migrate it once;
         # a user who explicitly saves another model afterwards keeps that preference.
         if values.get("ollama_model") == "llama3.2" and not values.get("model_migrated", False):
             values["ollama_model"] = "qwen2.5:3b"
             values["model_migrated"] = True
             values["performance_migrated"] = True
-            migrated = True
+            repaired = True
         elif values.get("ollama_model") == "qwen2.5:7b" and not values.get("performance_migrated", False):
             values["ollama_model"] = "qwen2.5:3b"
             values["performance_migrated"] = True
-            migrated = True
+            repaired = True
         else:
             values.setdefault("performance_migrated", True)
 
@@ -117,21 +183,16 @@ class Settings:
             if isinstance(raw_speech_provider, str)
             else ""
         )
-        speech_provider_repaired = speech_provider not in {"vosk", "google"}
-        if speech_provider_repaired:
+        if speech_provider not in {"vosk", "google"}:
             # Fail closed: corrupted preferences must never silently upload audio.
             values["speech_provider"] = "vosk"
+            repaired = True
         else:
             values["speech_provider"] = speech_provider
 
         try:
             settings = cls(**values)
-            env_threshold = os.getenv("AURIX_WAKE_THRESHOLD")
-            settings.wake_threshold = max(
-                0.1,
-                min(0.95, float(env_threshold if env_threshold is not None else settings.wake_threshold)),
-            )
-            if migrated or speech_provider_repaired:
+            if repaired:
                 settings.save()
             return settings
         except (TypeError, ValueError):
