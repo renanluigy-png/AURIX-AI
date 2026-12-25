@@ -27,7 +27,7 @@ Ferramentas incluídas no MVP:
 - abrir Desktop, Documentos ou Downloads;
 - criar novas notas de texto em Documentos/AURIX Notes.
 
-Pedidos diretos e inequívocos, como abrir o Spotify, são executados por um caminho local rápido para evitar uma chamada desnecessária ao modelo. As ferramentas validam os argumentos e não dão à IA um terminal arbitrário. Enviar mensagens, apagar arquivos, controlar qualquer janela ou executar comandos de shell não estão habilitados neste MVP. A pesquisa web abre resultados no navegador; ela não significa que o AURIX tenha lido essas páginas.
+Pedidos diretos e inequívocos são executados por um caminho local rápido, sem esperar uma chamada ao modelo. Por voz, o AURIX reconhece variações como “Hey Jarvis, pause a música”, “aumente o volume”, “próxima faixa”, “abra minha pasta de downloads”, “abra o YouTube” e “abra example.com”. Os comandos de mídia usam as teclas multimídia do Windows; a transcrição local em português continua disponível pelo Vosk. As ferramentas validam os argumentos e não dão à IA um terminal arbitrário. Enviar mensagens, apagar arquivos, controlar qualquer janela ou executar comandos de shell não estão habilitados neste MVP. A pesquisa web abre resultados no navegador; ela não significa que o AURIX tenha lido essas páginas.
 
 ## Primeira configuração
 
