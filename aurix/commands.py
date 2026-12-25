@@ -202,7 +202,7 @@ def parse_command(text: str) -> ParsedCommand | None:
     )
     if open_match:
         requested = _clean_argument(open_match.group(1))
-        requested = re.sub(r"^(?:(?:o|a)\\s+)?(?:site|pagina)\\s+(?:(?:do|da|de)\\s+)?", "", requested).strip()
+        requested = re.sub(r"^(?:(?:o|a)\s+)?(?:site|pagina)\s+(?:(?:do|da|de)\s+)?", "", requested).strip()
         if requested in APP_ALIASES:
             return ParsedCommand("open_app", APP_ALIASES[requested])
         if requested in WEBSITE_ALIASES:
