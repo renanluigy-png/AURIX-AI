@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560" role="img" aria-labelledby="title desc">
+<title id="title">AURIX AI — Personal Intelligence</title>
+<desc id="desc">Capa futurista com núcleo neural holográfico, circuitos luminosos em azul e violeta e identidade AURIX AI.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#030916"/><stop offset=".58" stop-color="#07192c"/><stop offset="1" stop-color="#091126"/></linearGradient>
+  <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a9fbff"/><stop offset=".42" stop-color="#20d7ff"/><stop offset="1" stop-color="#2869ff"/></linearGradient>
+  <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#36dfff"/><stop offset="1" stop-color="#9a62ff"/></linearGradient>
+  <radialGradient id="orb"><stop stop-color="#37eaff" stop-opacity=".28"/><stop offset=".55" stop-color="#176fbd" stop-opacity=".11"/><stop offset="1" stop-color="#071321" stop-opacity="0"/></radialGradient>
+  <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="soft"><feGaussianBlur stdDeviation="22"/></filter>
+</defs>
+<rect width="1440" height="560" rx="28" fill="url(#bg)"/>
+<g opacity=".5" stroke="#0b6cbe" stroke-width="2" fill="none">
+ <path d="M0 80h260l54-54h146M0 124h194l38-38h180M0 444h224l44 44h170M0 492h180l42 42h230"/>
+ <path d="M1440 72h-220l-56 56h-98M1440 122h-176l-36 36h-166M1440 420h-220l-56-56h-100M1440 476h-170l-40-40h-140"/>
+ <path d="M640 0v78l34 34v58M770 0v54l-25 25v60M890 0v70l36 36v42"/>
+</g>
+<g opacity=".7" fill="#36dfff" filter="url(#glow)">
+ <circle cx="260" cy="80" r="3"/><circle cx="412" cy="86" r="3"/><circle cx="224" cy="488" r="3"/>
+ <circle cx="1220" cy="72" r="3"/><circle cx="1180" cy="420" r="3"/><circle cx="1080" cy="158" r="3"/>
+</g>
+<circle cx="1030" cy="280" r="255" fill="url(#orb)"/>
+<g transform="translate(1030 278)" fill="none" filter="url(#glow)">
+ <circle r="188" stroke="#087ec0" stroke-width="2" opacity=".75"/>
+ <circle r="166" stroke="#26cfff" stroke-width="3" stroke-dasharray="4 12" opacity=".85"/>
+ <circle r="145" stroke="url(#cyan)" stroke-width="8" stroke-dasharray="180 26 56 28 120 40" opacity=".9"/>
+ <circle r="122" stroke="#399fff" stroke-width="1.5" opacity=".7"/>
+ <path d="M-210 0h40m340 0h40M0-210v40m0 340v40" stroke="#3adfff" stroke-width="3"/>
+ <path d="M-138-104Q-184-44-145 22Q-127 73-69 92Q-40 140 13 120Q69 139 106 84Q164 44 138-21Q152-94 85-121Q28-174-20-139Q-91-157-138-104Z" stroke="url(#cyan)" stroke-width="3"/>
+ <path d="M-76-114Q-104-73-67-41Q-104-6-70 30Q-101 68-57 92M-12-138Q-42-98-8-65Q-48-27-9 5Q-37 52 0 115M57-126Q28-88 65-61Q31-20 68 12Q35 57 84 91M-130-28Q-81-54-43-12Q-2 18 31-19Q72-60 125-24M-114 54Q-68 19-29 55Q19 91 57 49Q94 12 132 44" stroke="#27dfff" stroke-width="2" opacity=".9"/>
+ <g fill="#b8fbff" stroke="#29cfff" stroke-width="2">
+  <circle cx="-76" cy="-114" r="6"/><circle cx="-12" cy="-138" r="6"/><circle cx="57" cy="-126" r="6"/>
+  <circle cx="-130" cy="-28" r="6"/><circle cx="-43" cy="-12" r="6"/><circle cx="31" cy="-19" r="6"/>
+  <circle cx="125" cy="-24" r="6"/><circle cx="-70" cy="30" r="6"/><circle cx="68" cy="12" r="6"/>
+  <circle cx="-57" cy="92" r="6"/><circle cx="0" cy="115" r="6"/><circle cx="84" cy="91" r="6"/>
+ </g>
+</g>
+<path d="M1030 470v32M900 498h260" stroke="url(#cyan)" stroke-width="3" filter="url(#glow)"/>
+<ellipse cx="1030" cy="503" rx="210" ry="28" fill="#16cfff" opacity=".12" filter="url(#soft)"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+ <text x="112" y="194" font-size="19" letter-spacing="8" fill="#51dfff" font-weight="700">PERSONAL INTELLIGENCE</text>
+ <text x="105" y="296" font-size="90" letter-spacing="12" fill="#f0fbff" font-weight="750">AURIX</text>
+ <text x="114" y="351" font-size="25" letter-spacing="8" fill="url(#cyan)" font-weight="600">ARTIFICIAL INTELLIGENCE</text>
+ <path d="M114 390h300" stroke="url(#violet)" stroke-width="3"/>
+ <text x="114" y="430" font-size="17" letter-spacing="2" fill="#9ab8cc">VOZ · CONTEXTO · AUTOMAÇÃO CONTROLADA</text>
+ <text x="114" y="470" font-size="13" letter-spacing="3" fill="#50748c">DESKTOP AI ASSISTANT</text>
+</g>
+</svg>

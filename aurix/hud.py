@@ -32,7 +32,7 @@ class CoreWidget(QWidget):
         self.setFixedSize(158, 158)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self._timer = QTimer(self)
-        self._timer.setInterval(80)
+        self._timer.setInterval(140)
         self._timer.timeout.connect(self._advance)
 
     def set_mode(self, mode: str) -> None:
@@ -40,10 +40,11 @@ class CoreWidget(QWidget):
             mode = "idle"
         if self._mode != mode:
             self._mode = mode
+            self._timer.setInterval(140 if mode == "idle" else 80)
             self.update()
 
     def _advance(self) -> None:
-        self._angle = (self._angle + (1.0 if self._mode == "idle" else 2.0)) % 360
+        self._angle = (self._angle + (1.75 if self._mode == "idle" else 2.0)) % 360
         self.update()
 
     def showEvent(self, event) -> None:
@@ -152,12 +153,13 @@ class CoreWidget(QWidget):
 
 
 class HUDWindow(QMainWindow):
-    """Frameless assistant window. Closing it hides the HUD but keeps AURIX running."""
+    """Frameless assistant window with explicit hide and exit controls."""
 
     command_submitted = Signal(str, bool)
     settings_requested = Signal()
     voice_toggle_requested = Signal()
     listen_once_requested = Signal()
+    exit_requested = Signal()
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -172,6 +174,7 @@ class HUDWindow(QMainWindow):
         self.resize(900, 720)
         self._drag_position: QPoint | None = None
         self._voice_enabled = False
+        self._close_permitted = False
         self._message_count = 0
         self.status_label_text = "Pronto para ajudar."
         self._quick_buttons: list[QPushButton] = []
@@ -219,6 +222,13 @@ class HUDWindow(QMainWindow):
         self.hide_button.setAccessibleName("Ocultar AURIX")
         self.hide_button.clicked.connect(self.hide)
         header.addWidget(self.hide_button)
+
+        self.exit_button = QPushButton("×")
+        self.exit_button.setObjectName("iconButton")
+        self.exit_button.setToolTip("Encerrar completamente o AURIX")
+        self.exit_button.setAccessibleName("Encerrar AURIX")
+        self.exit_button.clicked.connect(self.exit_requested.emit)
+        header.addWidget(self.exit_button)
         root.addLayout(header)
 
         divider = QFrame()
@@ -590,6 +600,14 @@ class HUDWindow(QMainWindow):
         self.input_field.clear()
         self.command_submitted.emit(text, False)
 
+    def permit_close(self) -> None:
+        """Allow the controller to close the window after stopping background services."""
+        self._close_permitted = True
+
     def closeEvent(self, event) -> None:
+        if self._close_permitted:
+            event.accept()
+            return
+        # Alt+F4 and other native close requests must stop the whole app, not hide it.
         event.ignore()
-        self.hide()
+        self.exit_requested.emit()
