@@ -72,6 +72,26 @@ class SpeechHelperTests(unittest.TestCase):
                 speech.synthesize_to_wav("Olá AURIX", Path(tempfile.gettempdir()) / "never-created.wav")
         schedule_release.assert_called_once()
 
+    def test_speak_text_falls_back_to_windows_voice_when_neural_synthesis_fails(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            speech, "_app_data_dir", return_value=Path(directory)
+        ), patch.object(
+            speech, "synthesize_to_wav", side_effect=RuntimeError("Kokoro indisponível")
+        ), patch.object(speech, "_speak_with_system_voice") as system_voice:
+            self.assertTrue(speech.speak_text("Olá, AURIX"))
+        system_voice.assert_called_once_with("Olá, AURIX")
+
+    def test_speak_text_reports_failure_when_both_voices_fail(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            speech, "_app_data_dir", return_value=Path(directory)
+        ), patch.object(
+            speech, "synthesize_to_wav", side_effect=RuntimeError("Kokoro indisponível")
+        ), patch.object(
+            speech, "_speak_with_system_voice", side_effect=RuntimeError("sem saída de áudio")
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Falha ao reproduzir áudio"):
+                speech.speak_text("Olá, AURIX")
+
     def test_synthesis_failure_without_loaded_model_does_not_schedule_release(self):
         with patch.dict("sys.modules", {"numpy": types.ModuleType("numpy")}), patch.object(
             speech, "_engine", None
