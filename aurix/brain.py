@@ -6,6 +6,7 @@ import json
 import os
 import re
 import time
+import threading
 import urllib.error
 import urllib.request
 from typing import Callable
@@ -82,7 +83,18 @@ class AssistantBrain:
         self.history: list[dict[str, str]] = []
         self._ollama_verified_at: dict[str, float] = {}
 
-    def respond(self, prompt: str, status_callback: Callable[[str], None] | None = None) -> str:
+    @staticmethod
+    def _raise_if_cancelled(cancel_event: threading.Event | None) -> None:
+        if cancel_event is not None and cancel_event.is_set():
+            raise InterruptedError("Solicitação cancelada durante o encerramento do AURIX.")
+
+    def respond(
+        self,
+        prompt: str,
+        status_callback: Callable[[str], None] | None = None,
+        cancel_event: threading.Event | None = None,
+    ) -> str:
+        self._raise_if_cancelled(cancel_event)
         direct_command = _simple_local_command(prompt)
         if direct_command is not None:
             try:
@@ -101,9 +113,9 @@ class AssistantBrain:
             if provider == "openai":
                 if status_callback:
                     status_callback("Consultando a IA online…")
-                answer = self._respond_openai(prompt)
+                answer = self._respond_openai(prompt, cancel_event)
             elif provider == "ollama":
-                answer = self._respond_ollama(prompt, status_callback)
+                answer = self._respond_ollama(prompt, status_callback, cancel_event)
             else:
                 return self._local_fallback(prompt, explain=True)
 
@@ -113,6 +125,8 @@ class AssistantBrain:
             self._remember("user", prompt)
             self._remember("assistant", answer)
             return answer
+        except InterruptedError:
+            raise
         except Exception as exc:
             detail = str(exc).strip().splitlines()[0][:180] or exc.__class__.__name__
             return (
@@ -129,16 +143,25 @@ class AssistantBrain:
             return "openai"
         return "ollama"
 
-    def _respond_openai(self, prompt: str) -> str:
+    def _respond_openai(
+        self,
+        prompt: str,
+        cancel_event: threading.Event | None = None,
+    ) -> str:
         from openai import OpenAI
 
-        client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
+        client = OpenAI(
+            api_key=os.environ["OPENAI_API_KEY"],
+            timeout=15.0,
+            max_retries=0,
+        )
         input_items: list = [
             {"role": item["role"], "content": item["content"]} for item in self.history
         ]
         input_items.append({"role": "user", "content": prompt})
 
         for _ in range(self.MAX_TOOL_ROUNDS + 1):
+            self._raise_if_cancelled(cancel_event)
             response = client.responses.create(
                 model=os.getenv("AURIX_OPENAI_MODEL", "gpt-5-mini"),
                 instructions=SYSTEM_PROMPT,
@@ -155,6 +178,7 @@ class AssistantBrain:
                 return str(response.output_text or "")
             input_items.extend(response.output)
             for call in calls:
+                self._raise_if_cancelled(cancel_event)
                 if not getattr(call, "call_id", None):
                     continue
                 try:
@@ -173,18 +197,21 @@ class AssistantBrain:
         self,
         prompt: str,
         status_callback: Callable[[str], None] | None = None,
+        cancel_event: threading.Event | None = None,
     ) -> str:
+        self._raise_if_cancelled(cancel_event)
         base_url = os.getenv("AURIX_OLLAMA_URL", "http://localhost:11434").rstrip("/")
         model = os.getenv("AURIX_OLLAMA_MODEL", "qwen2.5:3b")
         if status_callback:
             status_callback("Verificando modelo local…")
-        self._ensure_ollama_model(base_url, model, status_callback)
+        self._ensure_ollama_model(base_url, model, status_callback, cancel_event)
 
         messages: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
         messages.extend(self.history)
         messages.append({"role": "user", "content": prompt})
 
         for _ in range(self.MAX_TOOL_ROUNDS + 1):
+            self._raise_if_cancelled(cancel_event)
             if status_callback:
                 status_callback("IA local processando…")
             payload = json.dumps(
@@ -208,7 +235,7 @@ class AssistantBrain:
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(request, timeout=75) as response:
+            with urllib.request.urlopen(request, timeout=15) as response:
                 body = json.loads(response.read().decode("utf-8"))
 
             message = body.get("message") or {}
@@ -218,6 +245,7 @@ class AssistantBrain:
 
             messages.append(message)
             for call in calls:
+                self._raise_if_cancelled(cancel_event)
                 function = call.get("function") or {}
                 name = str(function.get("name", ""))
                 arguments = function.get("arguments") or {}
@@ -269,8 +297,10 @@ class AssistantBrain:
         base_url: str,
         model: str,
         status_callback: Callable[[str], None] | None = None,
+        cancel_event: threading.Event | None = None,
     ) -> None:
         """Check once per short cache window; pull and report progress only when missing."""
+        self._raise_if_cancelled(cancel_event)
         cache_key = f"{base_url.rstrip('/')}/{model}"
         now = time.monotonic()
         verified_at = self._ollama_verified_at.get(cache_key)
@@ -296,8 +326,9 @@ class AssistantBrain:
         )
         if status_callback:
             status_callback("Baixando o modelo de IA local pela primeira vez…")
-        with urllib.request.urlopen(request, timeout=1800) as response:
+        with urllib.request.urlopen(request, timeout=15) as response:
             for raw_line in response:
+                self._raise_if_cancelled(cancel_event)
                 if not raw_line.strip():
                     continue
                 item = json.loads(raw_line.decode("utf-8"))
