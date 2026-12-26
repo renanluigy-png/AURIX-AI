@@ -1,5 +1,16 @@
 # AURIX AI
 
+<p align="center">
+  <img src="docs/aurix-cover.svg" alt="AURIX AI — Personal Intelligence" width="100%">
+</p>
+
+<p align="center">
+  <strong>Seu copiloto inteligente para Windows.</strong><br>
+  Voz local em português · IA conversacional · automação com ferramentas validadas.
+</p>
+
+---
+
 Assistente pessoal de desktop para Windows, inspirado em interfaces sci-fi, com voz, HUD flutuante e ferramentas locais escolhidas por um modelo de IA.
 
 ## Quero apenas instalar o aplicativo
@@ -11,6 +22,15 @@ A distribuição pública do AURIX está migrando para **Microsoft Store (MSIX)*
 - Não instale o executável/instalador unsigned dos artefatos de Pull Request. Em computadores com Smart App Control, arquivos sem assinatura confiável podem ser bloqueados.
 
 [Ver os builds do MSIX no GitHub Actions](https://github.com/renanluigy-png/AURIX-AI/actions/workflows/windows-installer.yml)
+
+## Visão geral
+
+| Módulo | O que entrega |
+|---|---|
+| **AURIX Core** | Conversa com Ollama local ou OpenAI API. |
+| **Voz** | Captura pelo microfone, reconhecimento pt-BR e fala de resposta. |
+| **HUD** | Interface flutuante com status de escuta, processamento e alertas. |
+| **Ações** | Atalhos e automações limitadas a ferramentas autorizadas. |
 
 ## O que é o AURIX
 
@@ -49,7 +69,7 @@ Instale o [Ollama para Windows](https://ollama.com/download/windows) e mantenha-
 - Se o modelo neural não puder ser carregado, o AURIX tenta usar a voz instalada no Windows como alternativa.
 - A opção Google usa um serviço externo para transcrever o áudio capturado depois da ativação.
 - A escuta de ativação pode ser pausada no menu da bandeja. As permissões de microfone são controladas pelo Windows; a configuração inicial fornece um atalho para as opções de privacidade.
-- Fechar o HUD apenas o oculta. Para encerrar o processo, use **Sair do AURIX** no menu da bandeja.
+- O botão **—** oculta o HUD e mantém o AURIX na bandeja. O botão **×** ou **Alt+F4** solicita o encerramento completo; a opção **Sair do AURIX** continua disponível na bandeja.
 
 ## Controles
 
