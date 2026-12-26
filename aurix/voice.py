@@ -259,6 +259,13 @@ class VoiceService(QThread):
             try:
                 input_device, capture_rate = self._select_input_device(sd)
                 self._capture_sample_rate = capture_rate
+                try:
+                    device_name = str(sd.query_devices(input_device).get("name", "microfone"))
+                except Exception:
+                    device_name = "microfone"
+                self.status_changed.emit(
+                    f"Microfone conectado · {device_name[:48]} · {capture_rate // 1000} kHz"
+                )
                 capture_blocksize = max(
                     self.FRAME_SIZE,
                     round(self.FRAME_SIZE * capture_rate / self.SAMPLE_RATE),
