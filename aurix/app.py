@@ -95,6 +95,10 @@ class WorkerSignals(QObject):
     status = Signal(str)
 
 
+class SpeechSignals(QObject):
+    status = Signal(str)
+
+
 class RequestWorker(QRunnable):
     def __init__(self, text: str, speak_result: bool, brain: AssistantBrain) -> None:
         super().__init__()
@@ -169,6 +173,9 @@ class AurixController(QObject):
         self._update_prompt_visible = False
 
         self.window = HUDWindow()
+        self._speech_signals = SpeechSignals(self)
+        self._speech_signals.status.connect(self.window.set_status)
+        self.window.exit_requested.connect(self.shutdown)
         self.window.command_submitted.connect(self.handle_request)
         self.window.settings_requested.connect(self._open_setup_dialog)
         self.window.voice_toggle_requested.connect(self._toggle_voice_from_hud)
@@ -305,14 +312,20 @@ class AurixController(QObject):
     def _speak_and_resume(self, text: str) -> None:
         try:
             self._speak(text)
+            self._speech_signals.status.emit("Resposta falada · AURIX pronto.")
+        except Exception as exc:
+            logging.exception("Could not play the assistant response")
+            self._speech_signals.status.emit(
+                "Não consegui reproduzir a resposta. Confira o dispositivo e o volume de saída."
+            )
         finally:
-            if self.settings.wake_word_enabled:
+            if self.settings.wake_word_enabled and not getattr(self, "_shutdown_started", False):
                 self.voice.set_enabled(True)
 
     def _speak(self, text: str) -> None:
         from aurix.speech import speak_text
 
-        speak_text(text, status_callback=self.voice.status_changed.emit)
+        speak_text(text, status_callback=self._speech_signals.status.emit)
 
     @Slot()
     def _listen_once_from_hud(self) -> None:
@@ -560,11 +573,19 @@ class AurixController(QObject):
         if downloader is not None and downloader.isRunning():
             downloader.requestInterruption()
             downloader.wait(16000)
+        # Stop capture before waiting for updater workers so the microphone is released
+        # immediately. These waits also avoid destroying live QThreads during app exit.
         self.voice.stop()
         self.hotkey.stop()
-        self.voice.wait(2500)
-        self.hotkey.wait(2500)
+        voice_stopped = self.voice.wait(12000)
+        hotkey_stopped = self.hotkey.wait(4000)
+        if not voice_stopped:
+            logging.error("Voice worker did not stop within the shutdown window")
+        if not hotkey_stopped:
+            logging.error("Global hotkey worker did not stop within the shutdown window")
         self.tray.hide()
+        self.window.permit_close()
+        self.window.close()
         self.app.quit()
 
 
