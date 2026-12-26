@@ -474,11 +474,24 @@ def _play_wav(path: Path) -> None:
 
 
 def _speak_with_system_voice(text: str) -> None:
-    """Fallback local using a voice installed in Windows (or the host OS)."""
+    """Fallback local using a voice installed in Windows, isolated to this worker thread."""
+    ctypes = None
+    com_initialized = False
+    if os.name == "nt":
+        try:
+            import ctypes as ctypes_module
+
+            ctypes = ctypes_module
+            result = int(ctypes.windll.ole32.CoInitialize(None))
+            com_initialized = result >= 0
+        except Exception:
+            _LOGGER.debug("COM initialization for Windows speech was unavailable.", exc_info=True)
+
     import pyttsx3
 
-    engine = pyttsx3.init()
+    engine = None
     try:
+        engine = pyttsx3.init()
         engine.setProperty("rate", 178)
         for voice in engine.getProperty("voices"):
             name = str(getattr(voice, "name", "") or "").casefold()
@@ -490,39 +503,62 @@ def _speak_with_system_voice(text: str) -> None:
         engine.say(text)
         engine.runAndWait()
     finally:
-        engine.stop()
+        if engine is not None:
+            try:
+                engine.stop()
+            except Exception:
+                pass
+        if com_initialized and ctypes is not None:
+            try:
+                ctypes.windll.ole32.CoUninitialize()
+            except Exception:
+                pass
 
 
 def speak_text(
     text: str,
     status_callback: Callable[[str], None] | None = None,
-) -> None:
-    """Speak with a local pt-BR neural voice; use system speech as a fallback."""
+) -> bool:
+    """Speak locally; use Windows speech as fallback and expose total failure."""
     normalized = normalize_speech_text(text)
     if not normalized:
-        return
+        return False
 
     app_data_dir = _app_data_dir()
     app_data_dir.mkdir(parents=True, exist_ok=True)
     audio_path: Path | None = None
+    neural_error: Exception | None = None
     try:
-        with tempfile.NamedTemporaryFile(
-            prefix="aurix-voice-",
-            suffix=".wav",
-            dir=app_data_dir,
-            delete=False,
-        ) as temporary:
-            audio_path = Path(temporary.name)
-        synthesize_to_wav(normalized, audio_path, status_callback)
-        _play_wav(audio_path)
-    except Exception:
-        _LOGGER.exception("A voz neural Kokoro falhou; tentando a voz instalada no sistema.")
-        if status_callback:
-            status_callback("Voz neural indisponível · usando a voz local do Windows…")
         try:
+            with tempfile.NamedTemporaryFile(
+                prefix="aurix-voice-",
+                suffix=".wav",
+                dir=app_data_dir,
+                delete=False,
+            ) as temporary:
+                audio_path = Path(temporary.name)
+            synthesize_to_wav(normalized, audio_path, status_callback)
+            if status_callback:
+                status_callback("Reproduzindo resposta em voz alta…")
+            _play_wav(audio_path)
+            return True
+        except Exception as exc:
+            neural_error = exc
+            _LOGGER.exception("A voz neural Kokoro falhou; tentando a voz instalada no Windows.")
+            if status_callback:
+                status_callback("Voz neural indisponível · tentando a voz do Windows…")
             _speak_with_system_voice(normalized)
-        except Exception:
-            _LOGGER.exception("A voz do sistema também não pôde ser iniciada.")
+            if status_callback:
+                status_callback("Resposta reproduzida pela voz instalada no Windows.")
+            return True
+    except Exception as system_error:
+        _LOGGER.exception("A voz neural e a voz do sistema falharam.")
+        neural_detail = str(neural_error).splitlines()[0][:120] if neural_error else "indisponível"
+        system_detail = str(system_error).splitlines()[0][:120]
+        raise RuntimeError(
+            "Falha ao reproduzir áudio. "
+            f"Kokoro: {neural_detail}. Voz do Windows: {system_detail}."
+        ) from system_error
     finally:
         if audio_path is not None:
             try:
