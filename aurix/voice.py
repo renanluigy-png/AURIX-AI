@@ -28,7 +28,7 @@ class VoiceService(QThread):
     FRAME_SIZE = 1280
     MAX_CAPTURE_SECONDS = 18.0
     SILENCE_SECONDS = 1.15
-    RMS_THRESHOLD = 300.0
+    RMS_THRESHOLD = 130.0
     NO_SPEECH_TIMEOUT = 6.0
 
     def __init__(self, threshold: float = 0.55, parent=None) -> None:
@@ -41,6 +41,8 @@ class VoiceService(QThread):
         self._enabled = False
         self._enabled_lock = threading.Lock()
         self._vosk_model = None
+        self._numpy = None
+        self._capture_sample_rate = self.SAMPLE_RATE
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -63,20 +65,99 @@ class VoiceService(QThread):
         self._manual_event.set()
         self._activity_event.set()
 
+    @staticmethod
+    def _select_input_device(sd) -> tuple[int, int]:
+        """Choose a Windows input device and sample rate accepted by PortAudio."""
+        candidates: list[tuple[int, dict]] = []
+        seen: set[int] = set()
+        try:
+            default_device = sd.default.device
+            default_input = int(default_device[0]) if isinstance(default_device, (tuple, list)) else int(default_device)
+            if default_input >= 0:
+                info = sd.query_devices(default_input)
+                if int(info.get("max_input_channels", 0)) > 0:
+                    candidates.append((default_input, info))
+                    seen.add(default_input)
+        except Exception:
+            pass
+
+        try:
+            devices = sd.query_devices()
+        except Exception as exc:
+            raise RuntimeError(f"Não consegui listar os microfones disponíveis: {exc}") from exc
+
+        for index, info in enumerate(devices):
+            try:
+                if index not in seen and int(info.get("max_input_channels", 0)) > 0:
+                    candidates.append((index, info))
+            except (AttributeError, TypeError, ValueError):
+                continue
+
+        last_error = None
+        for device_id, info in candidates:
+            try:
+                native_rate = int(float(info.get("default_samplerate") or 48000))
+            except (TypeError, ValueError):
+                native_rate = 48000
+            rates = []
+            for rate in (16000, native_rate, 48000, 44100, 32000):
+                if rate > 0 and rate not in rates:
+                    rates.append(rate)
+            for rate in rates:
+                try:
+                    sd.check_input_settings(
+                        device=device_id,
+                        channels=1,
+                        dtype="int16",
+                        samplerate=rate,
+                    )
+                    return device_id, rate
+                except Exception as exc:
+                    last_error = exc
+
+        detail = f" Detalhe: {str(last_error).splitlines()[0][:140]}" if last_error else ""
+        raise RuntimeError(
+            "Nenhum microfone compatível foi encontrado. Confira o dispositivo de entrada "
+            "e as permissões de microfone do Windows." + detail
+        )
+
+    @staticmethod
+    def _resample_audio(audio, source_rate: int, np):
+        """Convert device PCM to the 16 kHz format expected by Vosk/openWakeWord."""
+        samples = np.asarray(audio, dtype=np.int16).reshape(-1)
+        if source_rate == VoiceService.SAMPLE_RATE or samples.size == 0:
+            return samples
+        if source_rate % VoiceService.SAMPLE_RATE == 0:
+            return samples[:: source_rate // VoiceService.SAMPLE_RATE].copy()
+        target_count = max(1, round(samples.size * VoiceService.SAMPLE_RATE / source_rate))
+        source_positions = np.arange(samples.size, dtype=np.float32)
+        target_positions = np.linspace(0, samples.size - 1, target_count, dtype=np.float32)
+        return np.interp(
+            target_positions,
+            source_positions,
+            samples.astype(np.float32),
+        ).astype(np.int16)
+
     def _audio_callback(self, indata, frames, timing, status) -> None:
         if self._stop_event.is_set():
             return
         try:
-            self._queue.put_nowait(indata.copy().reshape(-1))
+            audio = indata.copy().reshape(-1)
+            if self._numpy is not None and self._capture_sample_rate != self.SAMPLE_RATE:
+                audio = self._resample_audio(audio, self._capture_sample_rate, self._numpy)
+            self._queue.put_nowait(audio)
         except queue.Full:
             try:
                 self._queue.get_nowait()
             except queue.Empty:
                 pass
             try:
-                self._queue.put_nowait(indata.copy().reshape(-1))
+                self._queue.put_nowait(audio)
             except queue.Full:
                 pass
+        except Exception:
+            # Keep callback exceptions away from the PortAudio native thread.
+            return
 
     def _load_wakeword_model(self):
         """Load the wake detector only when the user has enabled Hey Jarvis."""
@@ -137,6 +218,7 @@ class VoiceService(QThread):
 
                     np = numpy_module
                     sd = sounddevice_module
+                    self._numpy = np
                 except ImportError as exc:
                     self.error.emit(
                         "O módulo de áudio não foi carregado. Reinstale a versão mais recente do AURIX. "
@@ -168,15 +250,23 @@ class VoiceService(QThread):
             capture_started = time.monotonic() if manual_capture else 0.0
             last_voice_at = capture_started
             has_voice = False
+            noise_floor = 35.0
             should_leave_stream = False
 
             if manual_capture:
                 self.status_changed.emit("Ouvindo você · fale seu pedido agora")
 
             try:
+                input_device, capture_rate = self._select_input_device(sd)
+                self._capture_sample_rate = capture_rate
+                capture_blocksize = max(
+                    self.FRAME_SIZE,
+                    round(self.FRAME_SIZE * capture_rate / self.SAMPLE_RATE),
+                )
                 with sd.InputStream(
-                    samplerate=self.SAMPLE_RATE,
-                    blocksize=self.FRAME_SIZE,
+                    device=input_device,
+                    samplerate=capture_rate,
+                    blocksize=capture_blocksize,
                     channels=1,
                     dtype="int16",
                     callback=self._audio_callback,
@@ -210,9 +300,13 @@ class VoiceService(QThread):
                         if capturing:
                             captured_frames.append(audio.tobytes())
                             rms = float(np.sqrt(np.mean(np.square(audio.astype(np.float32)))))
-                            if rms >= self.RMS_THRESHOLD:
+                            speech_threshold = max(self.RMS_THRESHOLD, noise_floor * 2.3)
+                            if rms >= speech_threshold:
                                 has_voice = True
                                 last_voice_at = now
+                            elif not has_voice:
+                                # Adapt to room noise without requiring a fixed high volume.
+                                noise_floor = min(260.0, noise_floor * 0.94 + rms * 0.06)
 
                             elapsed = now - capture_started
                             silence_finished = has_voice and now - last_voice_at >= self.SILENCE_SECONDS
@@ -329,7 +423,7 @@ class VoiceService(QThread):
         max_extracted_bytes = 150 * 1024 * 1024
         max_archive_members = 5000
         try:
-            with urlopen(url, timeout=45) as response, archive.open("wb") as output:
+            with urlopen(url, timeout=10) as response, archive.open("wb") as output:
                 content_length = response.headers.get("Content-Length")
                 if content_length and content_length.isdigit() and int(content_length) > max_archive_bytes:
                     raise RuntimeError("O tamanho do modelo recebido excede o limite esperado.")
@@ -338,6 +432,8 @@ class VoiceService(QThread):
                     chunk = response.read(512 * 1024)
                     if not chunk:
                         break
+                    if self._stop_event.is_set():
+                        raise InterruptedError("O encerramento do AURIX foi solicitado.")
                     downloaded += len(chunk)
                     if downloaded > max_archive_bytes:
                         raise RuntimeError("O download do modelo excedeu o limite de 100 MB.")
