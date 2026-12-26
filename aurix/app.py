@@ -565,6 +565,10 @@ class AurixController(QObject):
             return
         self._shutdown_started = True
         logging.info("Shutting down AURIX")
+        # Signal background services first, so the microphone and hotkey are released
+        # while any optional updater worker finishes its cleanup.
+        self.voice.stop()
+        self.hotkey.stop()
         checker = self._update_checker
         if checker is not None and checker.isRunning():
             checker.requestInterruption()
@@ -573,10 +577,7 @@ class AurixController(QObject):
         if downloader is not None and downloader.isRunning():
             downloader.requestInterruption()
             downloader.wait(16000)
-        # Stop capture before waiting for updater workers so the microphone is released
-        # immediately. These waits also avoid destroying live QThreads during app exit.
-        self.voice.stop()
-        self.hotkey.stop()
+        self.thread_pool.clear()
         voice_stopped = self.voice.wait(12000)
         hotkey_stopped = self.hotkey.wait(4000)
         if not voice_stopped:
