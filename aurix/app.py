@@ -106,12 +106,22 @@ class RequestWorker(QRunnable):
         self.speak_result = speak_result
         self.brain = brain
         self.signals = WorkerSignals()
+        self.cancel_event = threading.Event()
+
+    def cancel(self) -> None:
+        self.cancel_event.set()
 
     @Slot()
     def run(self) -> None:
         try:
             # The selected model chooses whether to converse or call one of the tools.
-            result = self.brain.respond(self.text, status_callback=self.signals.status.emit)
+            result = self.brain.respond(
+                self.text,
+                status_callback=self.signals.status.emit,
+                cancel_event=self.cancel_event,
+            )
+        except InterruptedError:
+            result = "Solicitação cancelada."
         except Exception:
             logging.exception("Unhandled error while processing a request")
             result = "Ocorreu um erro inesperado ao processar o pedido. Veja o log local do AURIX."
@@ -565,21 +575,31 @@ class AurixController(QObject):
             return
         self._shutdown_started = True
         logging.info("Shutting down AURIX")
-        # Signal background services first, so the microphone and hotkey are released
-        # while any optional updater worker finishes its cleanup.
+        # Cancel in-flight tasks first. Network operations in the brain use bounded
+        # timeouts and check this event between model/tool steps.
+        active_worker = self._active_worker
+        if active_worker is not None:
+            active_worker.cancel()
+        self.thread_pool.clear()
         self.voice.stop()
         self.hotkey.stop()
         checker = self._update_checker
         if checker is not None and checker.isRunning():
             checker.requestInterruption()
-            checker.wait(6500)
         downloader = self._update_downloader
         if downloader is not None and downloader.isRunning():
             downloader.requestInterruption()
+
+        # All workers are asked to stop before waiting, so their timeouts overlap.
+        if checker is not None:
+            checker.wait(7000)
+        if downloader is not None:
             downloader.wait(16000)
-        self.thread_pool.clear()
         voice_stopped = self.voice.wait(12000)
         hotkey_stopped = self.hotkey.wait(4000)
+        requests_stopped = self.thread_pool.waitForDone(16000)
+        if not requests_stopped:
+            logging.error("AI request worker did not stop before application shutdown")
         if not voice_stopped:
             logging.error("Voice worker did not stop within the shutdown window")
         if not hotkey_stopped:
