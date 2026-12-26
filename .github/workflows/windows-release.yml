@@ -24,8 +24,8 @@ jobs:
         id: build_version
         shell: pwsh
         run: |
-          # Start at 2.0.1 so this release is newer than the last published v1.11.0.
-          # Subsequent runs become 2.0.2, 2.0.3, and so on.
+          # This version is newer than the last published v1.11.0.
+          # Future runs advance the patch number automatically.
           $version = "2.0.$env:GITHUB_RUN_NUMBER"
           $buildInfo = 'APP_VERSION = "' + $version + '"' + [Environment]::NewLine
           [System.IO.File]::WriteAllText("aurix/build_info.py", $buildInfo, [System.Text.UTF8Encoding]::new($false))
@@ -33,73 +33,6 @@ jobs:
           $installerScript = Get-Content "installer.iss" -Raw
           $replacement = '#define MyAppVersion "' + $version + '"'
           $updatedScript = $installerScript.Replace('#define MyAppVersion "0.3.0"', $replacement)
-          if ($updatedScript -eq $installerScript) {
-            throw "Não consegui atualizar a versão no script do instalador."
-          }
-          [System.IO.File]::WriteAllText("installer.iss", $updatedScript, [System.Text.UTF8Encoding]::new($false))
-          "version=$version" >> $env:GITHUB_OUTPUT
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install application and packager
-        shell: pwsh
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e .
-          python -m pip install pyinstaller pyinstaller-hooks-contrib
-
-      - name: Build self-contained Windows executable
-        shell: pwsh
-        run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name AURIX-AI --collect-all PySide6 --collect-all openwakeword --collect-all onnxruntime --collect-all keyring --collect-all vosk --collect-all pynput --collect-all pyttsx3 --collect-all tugaphone --collect-all SpeechRecognition --hidden-import=pyttsx3.drivers.sapi5 --hidden-import=tugaphone --hidden-import=keyring.backends.Windows --hidden-import=onnxruntime run_aurix.py
-          if (-not (Test-Path "dist/AURIX-AI.exe")) { throw "O executável do AURIX não foi gerado." }
-          & .\dist\AURIX-AI.exe --package-smoke-test
-          if ($LASTEXITCODE -ne 0) { throw "O smoke test das dependências do executável falhou." }
-
-      - name: Install Inno Setup
-        shell: pwsh
-        run: choco install innosetup --yes --no-progress
-
-      - name: Build installer
-        shell: pwsh
-        run: |
-          $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
-          $iscc = Join-Path $programFilesX86 'Inno Setup 6\ISCC.exe'
-          if (-not (Test-Path $iscc)) { throw "Inno Setup não foi encontrado: $iscc" }
-          & $iscc installer.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou com código $LASTEXITCODE" }
-          if (-not (Test-Path "dist-installer/AURIX-AI-Setup.exe")) {
-            throw "O instalador AURIX-AI-Setup.exe não foi criado."
-          }
-          $sizeMb = [math]::Round((Get-Item "dist-installer/AURIX-AI-Setup.exe").Length / 1MB, 1)
-          Write-Host "Tamanho do instalador: $sizeMb MB"
-
-      - name: Publish official update release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ steps.build_version.outputs.version }}
-          name: AURIX AI v${{ steps.build_version.outputs.version }}
-          body: |
-            Atualização oficial do AURIX AI para Windows (64 bits).
-
-            Correções incluídas:
-            - Encerramento correto pelo botão X e Alt+F4.
-            - Compatibilidade ampliada com microfones Windows e conversão de áudio para reconhecimento.
-            - Melhorias no reconhecimento de fala e na reprodução de voz, com fallback do Windows.
-            - Cancelamento de solicitações pendentes ao encerrar o aplicativo.
-            - Interface e identidade visual renovadas.
-
-            Baixe e execute AURIX-AI-Setup.exe para atualizar. O aplicativo também verifica esta versão ao iniciar.
-          draft: false
-          prerelease: false
-          make_latest: true
-          files: dist-installer/AURIX-AI-Setup.exe
-          fail_on_unmatched_files: true
-, $replacement
           if ($updatedScript -eq $installerScript) {
             throw "Não consegui atualizar a versão no script do instalador."
           }
