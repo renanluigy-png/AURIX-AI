@@ -29,6 +29,32 @@ class AssistantBrainTests(unittest.TestCase):
             brain._ensure_ollama_model("http://localhost:11434", "qwen2.5:3b")
         check.assert_called_once()
 
+    def test_cancelled_request_stops_before_executing_any_command(self):
+        import threading
+
+        brain = AssistantBrain()
+        cancel_event = threading.Event()
+        cancel_event.set()
+        with patch("aurix.brain.execute_command") as execute:
+            with self.assertRaises(InterruptedError):
+                brain.respond("Abra o Spotify", cancel_event=cancel_event)
+        execute.assert_not_called()
+
+    def test_cancelled_model_pull_stops_before_network_access(self):
+        import threading
+
+        brain = AssistantBrain()
+        cancel_event = threading.Event()
+        cancel_event.set()
+        with patch.object(brain, "_ollama_post") as post:
+            with self.assertRaises(InterruptedError):
+                brain._ensure_ollama_model(
+                    "http://localhost:11434",
+                    "qwen2.5:3b",
+                    cancel_event=cancel_event,
+                )
+        post.assert_not_called()
+
     def test_simple_date_command_has_a_fast_path(self):
         self.assertEqual(_simple_local_command("Que horas são?").name, "time")
 
