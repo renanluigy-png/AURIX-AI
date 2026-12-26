@@ -32,7 +32,8 @@ jobs:
 
           $installerScript = Get-Content "installer.iss" -Raw
           $replacement = '#define MyAppVersion "' + $version + '"'
-          $updatedScript = $installerScript -replace '(?m)^#define MyAppVersion ".*"          if ($updatedScript -eq $installerScript) {
+          $updatedScript = $installerScript.Replace('#define MyAppVersion "0.3.0"', $replacement)
+          if ($updatedScript -eq $installerScript) {
             throw "Não consegui atualizar a versão no script do instalador."
           }
           [System.IO.File]::WriteAllText("installer.iss", $updatedScript, [System.Text.UTF8Encoding]::new($false))
