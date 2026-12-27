@@ -5,10 +5,6 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QBrush, QColor, QIcon, QLinearGradient, QPainter, QPen, QPixmap
-
-
 def asset_path(name: str) -> Path:
     """Resolve an asset in source mode or inside a PyInstaller one-file bundle."""
     bundle_root = getattr(sys, "_MEIPASS", None)
@@ -22,8 +18,11 @@ def asset_path(name: str) -> Path:
     return candidates[0] if candidates else Path(name)
 
 
-def _draw_fallback_mark(size: int) -> QPixmap:
+def _draw_fallback_mark(size: int):
     """Paint the brand mark when generated PNG assets are not available."""
+    from PySide6.QtCore import Qt, QRectF
+    from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPen, QPixmap
+
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
@@ -66,8 +65,11 @@ def _draw_fallback_mark(size: int) -> QPixmap:
     return pixmap
 
 
-def brand_pixmap(size: int = 64) -> QPixmap:
+def brand_pixmap(size: int = 64):
     """Return the current AURIX mark, scaled for a widget."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QPixmap
+
     path = asset_path("aurix-mark.png")
     pixmap = QPixmap(str(path)) if path.is_file() else QPixmap()
     if pixmap.isNull():
@@ -80,8 +82,10 @@ def brand_pixmap(size: int = 64) -> QPixmap:
     )
 
 
-def app_icon() -> QIcon:
+def app_icon():
     """Return the same icon for the executable window, taskbar and notification tray."""
+    from PySide6.QtGui import QIcon
+
     ico = asset_path("aurix.ico")
     if ico.is_file():
         icon = QIcon(str(ico))
