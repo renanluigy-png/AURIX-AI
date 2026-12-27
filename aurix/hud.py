@@ -1,29 +1,22 @@
-"""A premium, lightweight floating HUD for AURIX AI."""
+"""A polished floating workspace for the AURIX desktop assistant."""
 
 from __future__ import annotations
 
 import html
-import math
 from datetime import datetime
 
 from PySide6.QtCore import Qt, QTimer, Signal, QRectF, QPoint
-from PySide6.QtGui import QColor, QFont, QPainter, QPen, QRadialGradient
+from PySide6.QtGui import QColor, QPainter, QPen, QRadialGradient
 from PySide6.QtWidgets import (
-    QApplication,
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMainWindow,
-    QPushButton,
-    QTextBrowser,
-    QVBoxLayout,
-    QWidget,
+    QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
+    QPushButton, QTextBrowser, QVBoxLayout, QWidget,
 )
+
+from aurix.branding import app_icon, brand_pixmap
 
 
 class CoreWidget(QWidget):
-    """A restrained animated holographic core, designed to stay inexpensive to paint."""
+    """Animated orbital core used as the assistant's visual anchor."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -32,7 +25,7 @@ class CoreWidget(QWidget):
         self.setFixedSize(158, 158)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self._timer = QTimer(self)
-        self._timer.setInterval(140)
+        self._timer.setInterval(120)
         self._timer.timeout.connect(self._advance)
 
     def set_mode(self, mode: str) -> None:
@@ -40,11 +33,11 @@ class CoreWidget(QWidget):
             mode = "idle"
         if self._mode != mode:
             self._mode = mode
-            self._timer.setInterval(140 if mode == "idle" else 80)
+            self._timer.setInterval(58 if mode != "idle" else 120)
             self.update()
 
     def _advance(self) -> None:
-        self._angle = (self._angle + (1.75 if self._mode == "idle" else 2.0)) % 360
+        self._angle = (self._angle + (1.1 if self._mode == "idle" else 2.4)) % 360
         self.update()
 
     def showEvent(self, event) -> None:
@@ -59,101 +52,72 @@ class CoreWidget(QWidget):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        center = self.rect().center()
-        cx, cy = float(center.x()), float(center.y())
-        radius = min(self.width(), self.height()) * 0.40
-
+        cx, cy = self.width() / 2, self.height() / 2
         if self._mode == "warning":
-            accent = QColor(255, 178, 110)
+            accent = QColor("#ffb36f")
         elif self._mode == "thinking":
-            accent = QColor(164, 153, 255)
+            accent = QColor("#ad9aff")
+        elif self._mode in {"listening", "speaking"}:
+            accent = QColor("#79f2dd")
         else:
-            accent = QColor(92, 226, 255)
+            accent = QColor("#64dff2")
 
-        glow = QRadialGradient(cx, cy, radius * 1.48)
-        glow.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), 42))
-        glow.setColorAt(0.52, QColor(24, 117, 158, 23))
-        glow.setColorAt(1.0, QColor(4, 14, 27, 0))
+        glow = QRadialGradient(cx, cy, 116)
+        glow.setColorAt(0.0, QColor(accent.red(), accent.green(), accent.blue(), 52))
+        glow.setColorAt(0.55, QColor(67, 130, 200, 20))
+        glow.setColorAt(1.0, QColor(5, 13, 27, 0))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(glow)
-        painter.drawEllipse(QRectF(cx - radius * 1.48, cy - radius * 1.48, radius * 2.96, radius * 2.96))
+        painter.drawEllipse(QRectF(cx - 116, cy - 116, 232, 232))
 
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(86, 197, 224, 100), 1.0))
-        painter.drawEllipse(QRectF(cx - radius * 1.12, cy - radius * 1.12, radius * 2.24, radius * 2.24))
-        painter.setPen(QPen(QColor(83, 204, 232, 70), 1.0))
-        painter.drawEllipse(QRectF(cx - radius * 0.92, cy - radius * 0.92, radius * 1.84, radius * 1.84))
+        painter.setPen(QPen(QColor(83, 171, 205, 100), 1.0))
+        painter.drawEllipse(QRectF(cx - 74, cy - 74, 148, 148))
+        painter.setPen(QPen(QColor(104, 143, 198, 75), 1.0, Qt.PenStyle.DashLine))
+        painter.drawEllipse(QRectF(cx - 59, cy - 59, 118, 118))
 
-        # One rotation and twelve ticks are enough for a precise, understated HUD look.
         painter.save()
         painter.translate(cx, cy)
         painter.rotate(self._angle)
-        for index in range(12):
-            major = index % 3 == 0
-            painter.setPen(
-                QPen(
-                    QColor(accent.red(), accent.green(), accent.blue(), 185 if major else 75),
-                    1.5 if major else 0.8,
-                    Qt.PenStyle.SolidLine,
-                    Qt.PenCapStyle.RoundCap,
-                )
-            )
-            painter.drawLine(0, -int(radius * 1.03), 0, -int(radius * (0.91 if major else 0.96)))
-            painter.rotate(30)
+        painter.setPen(QPen(accent, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawArc(QRectF(-81, -81, 162, 162), 15 * 16, 94 * 16)
+        painter.drawArc(QRectF(-81, -81, 162, 162), 210 * 16, 58 * 16)
+        painter.setPen(QPen(QColor(150, 221, 239, 160), 1.2))
+        for index in range(24):
+            length = 8 if index % 6 == 0 else 4
+            painter.drawLine(0, -89, 0, -89 + length)
+            painter.rotate(15)
         painter.restore()
 
         painter.save()
         painter.translate(cx, cy)
-        painter.rotate(-self._angle * 0.7)
-        painter.setPen(
-            QPen(
-                QColor(accent.red(), accent.green(), accent.blue(), 190),
-                2.0,
-                Qt.PenStyle.SolidLine,
-                Qt.PenCapStyle.RoundCap,
-            )
-        )
-        painter.drawArc(
-            QRectF(-radius * 0.80, -radius * 0.80, radius * 1.60, radius * 1.60),
-            18 * 16,
-            112 * 16,
-        )
-        painter.drawArc(
-            QRectF(-radius * 0.80, -radius * 0.80, radius * 1.60, radius * 1.60),
-            205 * 16,
-            58 * 16,
-        )
+        painter.rotate(-self._angle * 0.62)
+        painter.setPen(QPen(QColor(151, 128, 255, 195), 1.8))
+        painter.drawArc(QRectF(-69, -31, 138, 62), 20 * 16, 130 * 16)
+        painter.drawArc(QRectF(-69, -31, 138, 62), 205 * 16, 92 * 16)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor("#a993ff"))
+        painter.drawEllipse(QRectF(56, -4, 8, 8))
         painter.restore()
 
-        lens_radius = radius * 0.62
-        lens = QRadialGradient(cx - lens_radius * 0.28, cy - lens_radius * 0.32, lens_radius * 1.45)
-        lens.setColorAt(0.0, QColor(176, 250, 255, 238))
-        lens.setColorAt(0.20, QColor(59, 185, 221, 243))
-        lens.setColorAt(0.68, QColor(8, 54, 82, 248))
-        lens.setColorAt(1.0, QColor(4, 17, 31, 252))
-        painter.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 220), 1.1))
+        lens = QRadialGradient(cx - 12, cy - 16, 62)
+        lens.setColorAt(0.0, QColor("#d9fcff"))
+        lens.setColorAt(0.23, QColor("#74d9f0"))
+        lens.setColorAt(0.65, QColor("#174c70"))
+        lens.setColorAt(1.0, QColor("#0b1a32"))
+        painter.setPen(QPen(QColor(accent.red(), accent.green(), accent.blue(), 220), 1.5))
         painter.setBrush(lens)
-        painter.drawEllipse(QRectF(cx - lens_radius, cy - lens_radius, lens_radius * 2, lens_radius * 2))
-
-        painter.setPen(QPen(QColor(219, 255, 255, 225), 1.25, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        if self._mode in {"listening", "speaking"}:
-            width = radius * 0.42
-            points = []
-            for index in range(13):
-                x = cx - width + (2 * width * index / 12)
-                envelope = 0.30 + 0.70 * abs(math.sin(index * 0.38 + 0.4))
-                y = cy + math.sin(index * 0.87 + self._angle * 0.11) * radius * 0.17 * envelope
-                points.append((int(x), int(y)))
-            for first, second in zip(points, points[1:]):
-                painter.drawLine(first[0], first[1], second[0], second[1])
-        else:
-            painter.drawLine(int(cx - radius * 0.18), int(cy), int(cx + radius * 0.18), int(cy))
-            painter.drawLine(int(cx), int(cy - radius * 0.18), int(cx), int(cy + radius * 0.18))
+        painter.drawEllipse(QRectF(cx - 47, cy - 47, 94, 94))
+        painter.setPen(QPen(QColor("#efffff"), 4.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.drawLine(int(cx - 21), int(cy + 19), int(cx), int(cy - 22))
+        painter.drawLine(int(cx), int(cy - 22), int(cx + 21), int(cy + 19))
+        painter.setPen(QPen(QColor("#a9f1ff"), 3.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawLine(int(cx - 12), int(cy + 5), int(cx + 12), int(cy + 5))
         painter.end()
 
 
 class HUDWindow(QMainWindow):
-    """Frameless assistant window with explicit hide and exit controls."""
+    """Frameless assistant workspace with a consistent AURIX visual identity."""
 
     command_submitted = Signal(str, bool)
     settings_requested = Signal()
@@ -164,14 +128,15 @@ class HUDWindow(QMainWindow):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setWindowTitle("AURIX AI")
+        self.setWindowIcon(app_icon())
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowStaysOnTopHint
             | Qt.WindowType.Tool
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
-        self.setMinimumSize(790, 660)
-        self.resize(900, 720)
+        self.setMinimumSize(920, 660)
+        self.resize(1080, 760)
         self._drag_position: QPoint | None = None
         self._voice_enabled = False
         self._close_permitted = False
@@ -182,18 +147,21 @@ class HUDWindow(QMainWindow):
         shell = QFrame()
         shell.setObjectName("shell")
         root = QVBoxLayout(shell)
-        root.setContentsMargins(23, 20, 23, 17)
-        root.setSpacing(12)
+        root.setContentsMargins(16, 14, 16, 14)
+        root.setSpacing(11)
 
-        header = QHBoxLayout()
+        # Header and window controls.
+        self.top_bar = QFrame()
+        header = QHBoxLayout(self.top_bar)
+        header.setContentsMargins(7, 2, 4, 4)
         header.setSpacing(11)
-        self.brand_mark = QLabel("A")
+        self.brand_mark = QLabel()
         self.brand_mark.setObjectName("brandMark")
-        self.brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.brand_mark.setFixedSize(38, 38)
+        self.brand_mark.setPixmap(brand_pixmap(46))
+        self.brand_mark.setFixedSize(48, 48)
         header.addWidget(self.brand_mark)
-
         brand_stack = QVBoxLayout()
+        brand_stack.setContentsMargins(0, 4, 0, 2)
         brand_stack.setSpacing(1)
         brand = QLabel("AURIX")
         brand.setObjectName("brand")
@@ -204,117 +172,198 @@ class HUDWindow(QMainWindow):
         header.addLayout(brand_stack)
         header.addStretch(1)
 
-        self.status_pill = QLabel("●  ONLINE")
+        self.status_pill = QLabel("●  PRONTO")
         self.status_pill.setObjectName("statusPill")
         self.status_pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header.addWidget(self.status_pill)
 
         self.settings_button = QPushButton("⚙")
-        self.settings_button.setObjectName("iconButton")
+        self.settings_button.setObjectName("windowButton")
         self.settings_button.setToolTip("Configurar inteligência e voz")
         self.settings_button.setAccessibleName("Configurações do AURIX")
         self.settings_button.clicked.connect(self.settings_requested.emit)
         header.addWidget(self.settings_button)
 
         self.hide_button = QPushButton("—")
-        self.hide_button.setObjectName("iconButton")
-        self.hide_button.setToolTip("Ocultar a interface; AURIX continua em segundo plano")
+        self.hide_button.setObjectName("windowButton")
+        self.hide_button.setToolTip("Ocultar o AURIX na bandeja")
         self.hide_button.setAccessibleName("Ocultar AURIX")
         self.hide_button.clicked.connect(self.hide)
         header.addWidget(self.hide_button)
 
         self.exit_button = QPushButton("×")
-        self.exit_button.setObjectName("iconButton")
-        self.exit_button.setToolTip("Encerrar completamente o AURIX")
+        self.exit_button.setObjectName("exitButton")
+        self.exit_button.setToolTip("Encerrar completamente")
         self.exit_button.setAccessibleName("Encerrar AURIX")
         self.exit_button.clicked.connect(self.exit_requested.emit)
         header.addWidget(self.exit_button)
-        root.addLayout(header)
+        root.addWidget(self.top_bar)
 
         divider = QFrame()
-        divider.setObjectName("divider")
+        divider.setObjectName("topDivider")
         divider.setFixedHeight(1)
         root.addWidget(divider)
+
+        # Sidebar and main assistant canvas.
+        workspace = QHBoxLayout()
+        workspace.setSpacing(12)
+
+        sidebar = QFrame()
+        sidebar.setObjectName("sidebar")
+        sidebar.setFixedWidth(174)
+        side = QVBoxLayout(sidebar)
+        side.setContentsMargins(13, 17, 13, 15)
+        side.setSpacing(12)
+        side_caption = QLabel("WORKSPACE")
+        side_caption.setObjectName("sideCaption")
+        side.addWidget(side_caption)
+
+        active_item = QFrame()
+        active_item.setObjectName("activeNavItem")
+        active_layout = QHBoxLayout(active_item)
+        active_layout.setContentsMargins(10, 10, 8, 10)
+        active_layout.setSpacing(9)
+        active_glyph = QLabel("◈")
+        active_glyph.setObjectName("activeNavGlyph")
+        active_layout.addWidget(active_glyph)
+        active_text = QLabel("Assistente")
+        active_text.setObjectName("activeNavText")
+        active_layout.addWidget(active_text, 1)
+        side.addWidget(active_item)
+
+        side_setting = QPushButton("⚙  Configurações")
+        side_setting.setObjectName("sideSetting")
+        side_setting.setCursor(Qt.CursorShape.PointingHandCursor)
+        side_setting.clicked.connect(self.settings_requested.emit)
+        side.addWidget(side_setting)
+
+        side.addSpacing(8)
+        system_caption = QLabel("SISTEMA")
+        system_caption.setObjectName("sideCaption")
+        side.addWidget(system_caption)
+        self.sidebar_core_state = QLabel("●  ONLINE")
+        self.sidebar_core_state.setObjectName("sideSystemState")
+        side.addWidget(self.sidebar_core_state)
+
+        voice_card = QFrame()
+        voice_card.setObjectName("sideInfoCard")
+        voice_layout = QVBoxLayout(voice_card)
+        voice_layout.setContentsMargins(11, 11, 11, 11)
+        voice_layout.setSpacing(5)
+        voice_caption = QLabel("MODO DE VOZ")
+        voice_caption.setObjectName("sideInfoCaption")
+        self.sidebar_voice_status = QLabel("DESATIVADO")
+        self.sidebar_voice_status.setObjectName("sideInfoValue")
+        self.sidebar_voice_hint = QLabel("Ative o Hey Jarvis quando quiser.")
+        self.sidebar_voice_hint.setObjectName("sideInfoHint")
+        self.sidebar_voice_hint.setWordWrap(True)
+        voice_layout.addWidget(voice_caption)
+        voice_layout.addWidget(self.sidebar_voice_status)
+        voice_layout.addWidget(self.sidebar_voice_hint)
+        side.addWidget(voice_card)
+        side.addStretch(1)
+        side_footer = QLabel("AURIX CORE\nCONTROLE LOCAL VALIDADO")
+        side_footer.setObjectName("sideFooter")
+        side.addWidget(side_footer)
+        workspace.addWidget(sidebar)
+
+        content = QWidget()
+        main = QVBoxLayout(content)
+        main.setContentsMargins(0, 0, 0, 0)
+        main.setSpacing(10)
 
         hero_panel = QFrame()
         hero_panel.setObjectName("heroPanel")
         hero = QHBoxLayout(hero_panel)
-        hero.setContentsMargins(18, 14, 22, 14)
-        hero.setSpacing(19)
-        hero.addWidget(CoreWidget(), 0, Qt.AlignmentFlag.AlignVCenter)
-        self.core = hero.itemAt(0).widget()
-
+        hero.setContentsMargins(18, 11, 19, 11)
+        hero.setSpacing(17)
+        self.core = CoreWidget()
+        hero.addWidget(self.core, 0, Qt.AlignmentFlag.AlignVCenter)
         hero_copy = QVBoxLayout()
+        hero_copy.setContentsMargins(0, 4, 0, 4)
         hero_copy.setSpacing(7)
-        eyebrow = QLabel("SEU COPILOTO PARA DESKTOP")
+        eyebrow = QLabel("SEU ESPAÇO DE INTELIGÊNCIA")
         eyebrow.setObjectName("eyebrow")
         hero_copy.addWidget(eyebrow)
-
-        self.hero_title = QLabel("O que vamos fazer hoje?")
+        self.hero_title = QLabel("Em que posso ajudar?")
         self.hero_title.setObjectName("heroTitle")
         self.hero_title.setWordWrap(True)
         hero_copy.addWidget(self.hero_title)
-
         self.hero_description = QLabel(
-            "Converse normalmente. AURIX entende o pedido, decide quando usar ferramentas "
-            "e informa o resultado sem inventar ações."
+            "Converse, peça uma ação ou dite uma tarefa. Eu explico o que consigo fazer "
+            "e mostro o resultado nesta janela."
         )
         self.hero_description.setObjectName("heroDescription")
         self.hero_description.setWordWrap(True)
+        self.hero_description.setMaximumWidth(510)
         hero_copy.addWidget(self.hero_description)
-
-        capability_row = QHBoxLayout()
-        capability_row.setSpacing(7)
-        for caption in ("IA GENERATIVA", "AÇÕES VALIDADAS", "VOZ OPCIONAL"):
+        chip_row = QHBoxLayout()
+        chip_row.setSpacing(7)
+        for caption in ("IA CONVERSACIONAL", "AÇÕES CONTROLADAS", "VOZ LOCAL"):
             chip = QLabel(caption)
             chip.setObjectName("capabilityChip")
-            capability_row.addWidget(chip)
-        capability_row.addStretch(1)
-        hero_copy.addLayout(capability_row)
-
-        self.engine_value = QLabel("MODELO PRONTO QUANDO CONFIGURADO")
+            chip_row.addWidget(chip)
+        chip_row.addStretch(1)
+        hero_copy.addLayout(chip_row)
+        self.engine_value = QLabel("CONFIGURE UM PROVEDOR EM AJUSTES PARA COMEÇAR")
         self.engine_value.setObjectName("engineLabel")
         hero_copy.addWidget(self.engine_value)
         hero.addLayout(hero_copy, 1)
-        root.addWidget(hero_panel)
 
-        section_row = QHBoxLayout()
-        section_title = QLabel("ATALHOS")
-        section_title.setObjectName("sectionTitle")
-        section_row.addWidget(section_title)
-        section_row.addStretch(1)
-        section_hint = QLabel("UMA AÇÃO SIMPLES, SEM ESPERAR O MODELO")
-        section_hint.setObjectName("sectionHint")
-        section_row.addWidget(section_hint)
-        root.addLayout(section_row)
+        hero_mode = QFrame()
+        hero_mode.setObjectName("heroMode")
+        mode_layout = QVBoxLayout(hero_mode)
+        mode_layout.setContentsMargins(12, 12, 12, 12)
+        mode_layout.setSpacing(5)
+        mode_caption = QLabel("AURIX / CORE")
+        mode_caption.setObjectName("modeCaption")
+        mode_value = QLabel("READY")
+        mode_value.setObjectName("modeValue")
+        mode_hint = QLabel("Desktop assistant")
+        mode_hint.setObjectName("modeHint")
+        mode_layout.addWidget(mode_caption)
+        mode_layout.addWidget(mode_value)
+        mode_layout.addWidget(mode_hint)
+        mode_layout.addStretch(1)
+        hero.addWidget(hero_mode, 0)
+        main.addWidget(hero_panel)
 
-        actions = QHBoxLayout()
-        actions.setSpacing(8)
-        for caption, request in (
-            ("♫  Spotify", "Abra o Spotify"),
-            ("▣  WhatsApp", "Abra o WhatsApp"),
-            ("⌕  Pesquisar", "Pesquise na web por assuntos atuais"),
-            ("▤  Documentos", "Abra a pasta de documentos"),
+        quick_header = QHBoxLayout()
+        quick_title = QLabel("ACESSO RÁPIDO")
+        quick_title.setObjectName("sectionTitle")
+        quick_header.addWidget(quick_title)
+        quick_header.addStretch(1)
+        quick_hint = QLabel("COMANDOS DIRETOS")
+        quick_hint.setObjectName("sectionHint")
+        quick_header.addWidget(quick_hint)
+        main.addLayout(quick_header)
+
+        quick_actions = QHBoxLayout()
+        quick_actions.setSpacing(8)
+        for glyph, caption, request in (
+            ("♫", "Spotify", "Abra o Spotify"),
+            ("⌕", "Pesquisar na web", "Pesquise na web por assuntos atuais"),
+            ("▤", "Downloads", "Abra minha pasta de downloads"),
         ):
-            button = QPushButton(caption)
+            button = QPushButton(f"{glyph}   {caption}")
             button.setObjectName("quickButton")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(
                 lambda checked=False, prompt=request: self.command_submitted.emit(prompt, False)
             )
-            actions.addWidget(button, 1)
+            quick_actions.addWidget(button, 1)
             self._quick_buttons.append(button)
-        root.addLayout(actions)
+        main.addLayout(quick_actions)
 
         conversation_header = QHBoxLayout()
         conversation_title = QLabel("CONVERSA")
         conversation_title.setObjectName("sectionTitle")
         conversation_header.addWidget(conversation_title)
         conversation_header.addStretch(1)
-        self.session_label = QLabel("HISTÓRICO DESTA SESSÃO")
-        self.session_label.setObjectName("sectionHint")
+        self.session_label = QLabel("0 MENSAGENS")
+        self.session_label.setObjectName("sessionLabel")
         conversation_header.addWidget(self.session_label)
-        root.addLayout(conversation_header)
+        main.addLayout(conversation_header)
 
         self.chat = QTextBrowser()
         self.chat.setObjectName("chatHistory")
@@ -323,17 +372,17 @@ class HUDWindow(QMainWindow):
         self.chat.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.chat.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.chat.document().setMaximumBlockCount(500)
-        root.addWidget(self.chat, 1)
+        self.chat.setMinimumHeight(150)
+        main.addWidget(self.chat, 1)
 
         composer_frame = QFrame()
         composer_frame.setObjectName("composerFrame")
         composer = QHBoxLayout(composer_frame)
         composer.setContentsMargins(8, 7, 8, 7)
         composer.setSpacing(7)
-
         self.input_field = QLineEdit()
         self.input_field.setObjectName("commandInput")
-        self.input_field.setPlaceholderText("Peça algo, faça uma pergunta ou descreva uma tarefa…")
+        self.input_field.setPlaceholderText("Digite sua mensagem para a AURIX…")
         self.input_field.setClearButtonEnabled(True)
         self.input_field.returnPressed.connect(self._submit_typed)
         composer.addWidget(self.input_field, 1)
@@ -355,141 +404,133 @@ class HUDWindow(QMainWindow):
         self.send_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.send_button.clicked.connect(self._submit_typed)
         composer.addWidget(self.send_button)
-        root.addWidget(composer_frame)
+        main.addWidget(composer_frame)
 
-        footer = QHBoxLayout()
-        footer_left = QLabel("AURIX CORE  ·  CONTROLE LOCAL VALIDADO")
-        footer_left.setObjectName("footer")
-        footer_key = QLabel("CTRL  +  ALT  +  ESPAÇO")
-        footer_key.setObjectName("footer")
-        footer.addWidget(footer_left)
-        footer.addStretch(1)
-        footer.addWidget(footer_key)
-        root.addLayout(footer)
+        footer_layout = QHBoxLayout()
+        footer_text = QLabel("PRONTO PARA RECEBER SEU PEDIDO")
+        footer_text.setObjectName("footer")
+        shortcut = QLabel("CTRL  +  ALT  +  ESPAÇO")
+        shortcut.setObjectName("footer")
+        footer_layout.addWidget(footer_text)
+        footer_layout.addStretch(1)
+        footer_layout.addWidget(shortcut)
+        main.addLayout(footer_layout)
 
+        workspace.addWidget(content, 1)
+        root.addLayout(workspace, 1)
         self.setCentralWidget(shell)
-        shell.mousePressEvent = self._shell_mouse_press
-        shell.mouseMoveEvent = self._shell_mouse_move
-        shell.mouseReleaseEvent = self._shell_mouse_release
+        self.top_bar.mousePressEvent = self._shell_mouse_press
+        self.top_bar.mouseMoveEvent = self._shell_mouse_move
+        self.top_bar.mouseReleaseEvent = self._shell_mouse_release
 
         self.setStyleSheet(
             """
-            QFrame#shell {
-                background: #07121f;
-                border: 1px solid #214053;
-                border-radius: 20px;
-            }
-            QLabel { color: #dcecf5; background: transparent; }
-            QLabel#brandMark {
-                color: #081723; background: #8deaff; border: 1px solid #bcf6ff;
-                border-radius: 12px; font-size: 22px; font-weight: 800;
-            }
-            QLabel#brand {
-                color: #e9f7fb; font-family: "Segoe UI"; font-size: 19px;
-                font-weight: 700; letter-spacing: 4px;
-            }
-            QLabel#tagline { color: #648398; font-size: 8px; letter-spacing: 2px; }
+            QWidget { color: #e9f3ff; font-family: "Segoe UI"; }
+            QFrame#shell { background: #080d19; border: 1px solid #2a3b5b; border-radius: 21px; }
+            QFrame#topBar { background: transparent; }
+            QLabel { background: transparent; }
+            QLabel#brandMark { background: transparent; }
+            QLabel#brand { color: #eff7ff; font-size: 20px; font-weight: 800; letter-spacing: 5px; }
+            QLabel#tagline { color: #7586a8; font-size: 8px; font-weight: 700; letter-spacing: 2px; }
+            QFrame#topDivider { background: #1e2e49; border: 0; }
             QLabel#statusPill {
-                color: #8eeaff; background: #0d2636;
-                border: 1px solid #244c60; border-radius: 10px;
-                padding: 7px 11px; font-size: 9px; font-weight: 700; letter-spacing: 1px;
+                color: #a5f0ee; background: #102a32; border: 1px solid #285768;
+                border-radius: 10px; padding: 7px 12px; font-size: 9px; font-weight: 800; letter-spacing: 1px;
             }
-            QLabel#statusPill[state="listening"] {
-                color: #a5f8e5; background: #0e302e; border-color: #28675e;
+            QLabel#statusPill[state="listening"] { color: #a9f8df; background: #102f2d; border-color: #32786d; }
+            QLabel#statusPill[state="thinking"] { color: #d1c6ff; background: #211d3d; border-color: #594c8a; }
+            QLabel#statusPill[state="warning"] { color: #ffd2a4; background: #352417; border-color: #765339; }
+            QPushButton#windowButton, QPushButton#exitButton {
+                min-width: 35px; max-width: 35px; min-height: 34px; max-height: 34px;
+                color: #9aacc5; background: #111a2c; border: 1px solid #263653; border-radius: 10px;
+                font-size: 15px; font-weight: 700;
             }
-            QLabel#statusPill[state="thinking"] {
-                color: #d5cbff; background: #211f3a; border-color: #49436d;
+            QPushButton#windowButton:hover { color: #effaff; background: #1b3150; border-color: #5579a5; }
+            QPushButton#exitButton:hover { color: #fff; background: #7d3545; border-color: #c25b70; }
+            QFrame#sidebar { background: #0d1525; border: 1px solid #202d48; border-radius: 16px; }
+            QLabel#sideCaption { color: #667895; font-size: 8px; font-weight: 800; letter-spacing: 1.8px; }
+            QFrame#activeNavItem { background: #142641; border: 1px solid #2b5275; border-radius: 10px; }
+            QLabel#activeNavGlyph { color: #79e9ef; font-size: 16px; }
+            QLabel#activeNavText { color: #e5f5ff; font-size: 11px; font-weight: 700; }
+            QPushButton#sideSetting {
+                color: #9eacc6; background: transparent; border: 1px solid transparent;
+                border-radius: 9px; padding: 10px 7px; text-align: left; font-size: 10px;
             }
-            QLabel#statusPill[state="warning"] {
-                color: #ffd0a2; background: #35251b; border-color: #76513a;
-            }
-            QPushButton#iconButton {
-                min-width: 34px; max-width: 34px; min-height: 33px; max-height: 33px;
-                color: #a8bfcb; background: #0b1c2a; border: 1px solid #233b4b;
-                border-radius: 9px; font-size: 15px;
-            }
-            QPushButton#iconButton:hover {
-                color: #effcff; background: #15374a; border-color: #478ba4;
-            }
-            QFrame#divider { background: #1c3445; border: 0; }
+            QPushButton#sideSetting:hover { color: #f0f6ff; background: #18243b; border-color: #293a59; }
+            QLabel#sideSystemState { color: #7ce3d1; font-size: 10px; font-weight: 700; }
+            QFrame#sideInfoCard { background: #111d31; border: 1px solid #273957; border-radius: 11px; }
+            QLabel#sideInfoCaption { color: #7284a1; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
+            QLabel#sideInfoValue { color: #7be4ef; font-size: 10px; font-weight: 800; }
+            QLabel#sideInfoHint { color: #8494ae; font-size: 9px; }
+            QLabel#sideFooter { color: #62728e; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
             QFrame#heroPanel {
-                background: #0a1a29; border: 1px solid #1b394c; border-radius: 16px;
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #132943, stop:0.54 #17243d, stop:1 #211d40);
+                border: 1px solid #314d70; border-radius: 17px;
             }
-            QLabel#eyebrow {
-                color: #66bed3; font-size: 9px; font-weight: 700; letter-spacing: 2px;
-            }
-            QLabel#heroTitle {
-                color: #f0f8fc; font-size: 24px; font-weight: 600; letter-spacing: -0.3px;
-            }
-            QLabel#heroDescription { color: #9bb4c3; font-size: 11px; }
+            QLabel#eyebrow { color: #87dce7; font-size: 8px; font-weight: 800; letter-spacing: 2px; }
+            QLabel#heroTitle { color: #f3f7ff; font-size: 25px; font-weight: 700; letter-spacing: -0.6px; }
+            QLabel#heroDescription { color: #b4c2d8; font-size: 10px; }
             QLabel#capabilityChip {
-                color: #84c8d9; background: #102839; border: 1px solid #214658;
-                border-radius: 6px; padding: 5px 7px; font-size: 7px;
-                font-weight: 700; letter-spacing: 0.6px;
+                color: #9dc8df; background: #182c48; border: 1px solid #355274;
+                border-radius: 6px; padding: 5px 7px; font-size: 7px; font-weight: 800; letter-spacing: .6px;
             }
-            QLabel#engineLabel { color: #5d899e; font-size: 8px; letter-spacing: 1px; }
-            QLabel#sectionTitle {
-                color: #c2dfe9; font-size: 9px; font-weight: 700; letter-spacing: 2px;
-            }
-            QLabel#sectionHint { color: #5d8193; font-size: 8px; letter-spacing: 0.7px; }
-            QTextBrowser#chatHistory {
-                background: #081520; color: #d3e6ee; border: 1px solid #193343;
-                border-radius: 12px; padding: 9px; selection-background-color: #176681;
-                font-family: "Segoe UI"; font-size: 12px;
-            }
-            QFrame#composerFrame {
-                background: #091a28; border: 1px solid #234a5d; border-radius: 13px;
-            }
-            QLineEdit#commandInput {
-                min-height: 24px; background: transparent; color: #e6f4f8;
-                border: 0; padding: 8px 9px; selection-background-color: #087fa5;
-                font-size: 11px;
-            }
+            QLabel#engineLabel { color: #839bb8; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+            QFrame#heroMode { min-width: 112px; max-width: 112px; background: #111c32; border: 1px solid #3a4266; border-radius: 12px; }
+            QLabel#modeCaption { color: #7f8cac; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
+            QLabel#modeValue { color: #a8e9ef; font-size: 19px; font-weight: 800; letter-spacing: 1px; }
+            QLabel#modeHint { color: #8693ad; font-size: 8px; }
+            QLabel#sectionTitle { color: #d5e4f7; font-size: 9px; font-weight: 800; letter-spacing: 1.8px; }
+            QLabel#sectionHint, QLabel#sessionLabel { color: #7184a1; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
             QPushButton#quickButton {
-                color: #b1d0dc; background: #0b1e2c; border: 1px solid #203c4d;
-                border-radius: 9px; padding: 10px 11px; font-size: 10px; font-weight: 600;
+                color: #c3d4e9; background: #111d31; border: 1px solid #293b5a;
+                border-radius: 9px; padding: 10px 12px; text-align: left; font-size: 10px; font-weight: 700;
             }
-            QPushButton#quickButton:hover {
-                color: #f0fcff; background: #103347; border-color: #3d8198;
+            QPushButton#quickButton:hover { color: #f2fbff; background: #1a304c; border-color: #5b87a7; }
+            QPushButton#quickButton:disabled { color: #5e6e89; background: #0e1727; border-color: #202c43; }
+            QTextBrowser#chatHistory {
+                background: #0b1424; color: #e1ebfa; border: 1px solid #23334e;
+                border-radius: 12px; padding: 9px; selection-background-color: #345d84;
+                font-family: "Segoe UI"; font-size: 11px;
             }
-            QPushButton#quickButton:disabled { color: #4e7181; background: #0b1924; }
+            QScrollBar:vertical { background: #0c1728; width: 8px; margin: 5px 2px; }
+            QScrollBar::handle:vertical { background: #334663; min-height: 28px; border-radius: 4px; }
+            QScrollBar::handle:vertical:hover { background: #52749b; }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+            QFrame#composerFrame { background: #101a2c; border: 1px solid #33496b; border-radius: 12px; }
+            QLineEdit#commandInput {
+                min-height: 27px; background: transparent; color: #f0f6ff; border: 0;
+                padding: 8px 10px; selection-background-color: #315c82; font-size: 11px;
+            }
             QPushButton#listenButton {
-                color: #061824; background: #8ce9fb; border: 1px solid #b8f5ff;
-                border-radius: 9px; padding: 10px 12px; font-size: 9px; font-weight: 800;
+                color: #062027; background: #82e7e8; border: 1px solid #b8ffff;
+                border-radius: 8px; padding: 10px 12px; font-size: 9px; font-weight: 900;
             }
-            QPushButton#listenButton:hover { background: #b5f4ff; }
-            QPushButton#listenButton:disabled {
-                color: #65818e; background: #17303d; border-color: #254452;
-            }
+            QPushButton#listenButton:hover { background: #b0ffff; }
+            QPushButton#listenButton:disabled { color: #5d7d83; background: #203744; border-color: #304d58; }
             QPushButton#voiceButton {
-                color: #9dc5d3; background: #102433; border: 1px solid #254759;
-                border-radius: 9px; padding: 10px 10px; font-size: 8px; font-weight: 700;
+                color: #aabbd4; background: #17243a; border: 1px solid #3a4b68;
+                border-radius: 8px; padding: 10px 10px; font-size: 8px; font-weight: 800;
             }
-            QPushButton#voiceButton[enabled="true"] {
-                color: #a6f7e4; background: #12352f; border-color: #2b786c;
-            }
+            QPushButton#voiceButton[enabled="true"] { color: #a8f6de; background: #12352f; border-color: #34786a; }
             QPushButton#sendButton {
-                color: #e6f8fc; background: #123c51; border: 1px solid #367b96;
-                border-radius: 9px; padding: 10px 13px; font-size: 9px; font-weight: 700;
+                color: #f2f8ff; background: #304c77; border: 1px solid #6685b2;
+                border-radius: 8px; padding: 10px 13px; font-size: 9px; font-weight: 800;
             }
-            QPushButton#sendButton:hover { background: #19556e; border-color: #56bbd6; }
-            QPushButton#sendButton:disabled {
-                color: #65818e; background: #102432; border-color: #213a49;
-            }
-            QLabel#footer { color: #496b7d; font-size: 8px; letter-spacing: 0.8px; }
+            QPushButton#sendButton:hover { background: #416591; border-color: #91b6df; }
+            QPushButton#sendButton:disabled { color: #73839c; background: #1a2940; border-color: #2a3b57; }
+            QLabel#footer { color: #667995; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
             """
         )
-
         self.set_status("Pronto para ajudar.")
         self.set_voice_enabled(False)
         self.append_message(
             "AURIX",
-            "Olá. Sou sua assistente de desktop. Peça algo em linguagem natural; quando uma ação "
-            "não estiver disponível, vou explicar o limite em vez de fingir que a executei.",
+            "Olá. Sou a AURIX. Escreva seu pedido ou use FALAR para ditar. "
+            "Vou mostrar o que consegui executar e explicar quando algo não estiver disponível.",
         )
 
     def _shell_mouse_press(self, event) -> None:
-        if event.button() == Qt.MouseButton.LeftButton and event.position().y() < 60:
+        if event.button() == Qt.MouseButton.LeftButton:
             self._drag_position = event.globalPosition().toPoint() - self.frameGeometry().topLeft()
             event.accept()
         else:
@@ -517,35 +558,24 @@ class HUDWindow(QMainWindow):
         self.input_field.setFocus()
 
     def set_status(self, text: str) -> None:
-        self.status_label_text = text
-        lower = text.casefold()
+        self.status_label_text = str(text)
+        lower = self.status_label_text.casefold()
         if any(word in lower for word in ("ouvindo", "ativado", "transcrevendo", "capturando")):
-            state, label, mode = "listening", "●  OUVINDO", "listening"
+            state, label, mode, title = "listening", "●  OUVINDO", "listening", "Estou ouvindo você."
         elif any(word in lower for word in ("processando", "pensando", "baixando", "verificando modelo", "preparando ia", "modelo pronto")):
-            state, label, mode = "thinking", "◌  PROCESSANDO", "thinking"
+            state, label, mode, title = "thinking", "◌  PROCESSANDO", "thinking", "Estou trabalhando nisso."
         elif any(word in lower for word in ("erro", "falha", "não consegui", "nao consegui", "recusada", "não foi possível")):
-            state, label, mode = "warning", "●  ATENÇÃO", "warning"
+            state, label, mode, title = "warning", "●  ATENÇÃO", "warning", "Preciso verificar algo."
         else:
-            state, label, mode = "ready", "●  ONLINE", "idle"
-
+            state, label, mode, title = "ready", "●  PRONTO", "idle", "Em que posso ajudar?"
         self.status_pill.setText(label)
         self.status_pill.setProperty("state", state)
         self.status_pill.style().unpolish(self.status_pill)
         self.status_pill.style().polish(self.status_pill)
         self.core.set_mode(mode)
-
-        if state == "listening":
-            self.hero_title.setText("Estou ouvindo você.")
-            self.engine_value.setText("CANAL DE VOZ ATIVO")
-        elif state == "thinking":
-            self.hero_title.setText("Estou cuidando disso.")
-            self.engine_value.setText(text.upper()[:100])
-        elif state == "warning":
-            self.hero_title.setText("Preciso conferir algo.")
-            self.engine_value.setText("VEJA O STATUS OU A RESPOSTA")
-        else:
-            self.hero_title.setText("O que vamos fazer hoje?")
-            self.engine_value.setText("IA GENERATIVA · FERRAMENTAS CONTROLADAS")
+        self.hero_title.setText(title)
+        self.engine_value.setText(self.status_label_text.upper()[:110])
+        self.sidebar_core_state.setText("●  " + ("ATIVO" if state != "warning" else "ATENÇÃO"))
 
     def set_response(self, text: str) -> None:
         self.append_message("AURIX", text)
@@ -553,27 +583,27 @@ class HUDWindow(QMainWindow):
     def append_message(self, speaker: str, text: str) -> None:
         safe_text = html.escape(str(text)).replace("\n", "<br>")
         is_user = speaker.casefold() == "você"
-        bubble_color = "#102a3a" if is_user else "#0d202d"
-        border_color = "#2c6176" if is_user else "#1d3c4c"
-        title_color = "#9adff0" if is_user else "#83dce9"
+        bubble_color = "#1a2d48" if is_user else "#111f33"
+        border_color = "#385b80" if is_user else "#2b3d5b"
+        title_color = "#9adfe9" if is_user else "#af9dff"
         alignment = "right" if is_user else "left"
         label = "VOCÊ" if is_user else (speaker.upper() if speaker else "AURIX")
         timestamp = datetime.now().strftime("%H:%M")
         self.chat.append(
-            f'<div style="margin:7px 3px 12px 3px; text-align:{alignment};">'
-            f'<div style="color:{title_color}; font-size:9px; font-weight:700; letter-spacing:1px; '
-            f'margin-bottom:4px;">{html.escape(label)} <span style="color:#527386; font-weight:400;">· {timestamp}</span></div>'
-            f'<div style="display:inline-block; max-width:94%; background:{bubble_color}; '
-            f'border:1px solid {border_color}; border-radius:11px; padding:9px 12px; '
-            f'color:#d7e8ef; font-size:11px; line-height:1.45;">{safe_text}</div></div>'
+            f'<div style="margin:8px 3px 13px 3px; text-align:{alignment};">'
+            f'<div style="color:{title_color}; font-size:9px; font-weight:800; letter-spacing:1px; margin-bottom:5px;">'
+            f'{html.escape(label)} <span style="color:#7085a4; font-weight:400;">· {timestamp}</span></div>'
+            f'<div style="display:inline-block; max-width:94%; background:{bubble_color}; border:1px solid {border_color}; '
+            f'border-radius:12px; padding:10px 13px; color:#e0eafa; font-size:11px; line-height:1.55;">'
+            f'{safe_text}</div></div>'
         )
         self._message_count += 1
-        self.session_label.setText(f"{self._message_count:02d} MENSAGENS NESTA SESSÃO")
+        self.session_label.setText(f"{self._message_count:02d} MENSAGENS")
         bar = self.chat.verticalScrollBar()
         bar.setValue(bar.maximum())
 
     def set_voice_enabled(self, enabled: bool) -> None:
-        self._voice_enabled = enabled
+        self._voice_enabled = bool(enabled)
         self.wake_button.setText("HEY JARVIS · ON" if enabled else "HEY JARVIS · OFF")
         self.wake_button.setProperty("enabled", "true" if enabled else "false")
         self.wake_button.style().unpolish(self.wake_button)
@@ -581,6 +611,10 @@ class HUDWindow(QMainWindow):
         self.wake_button.setToolTip(
             "Pausar a palavra de ativação em segundo plano"
             if enabled else "Ativar a palavra de ativação em segundo plano"
+        )
+        self.sidebar_voice_status.setText("ATIVO" if enabled else "DESATIVADO")
+        self.sidebar_voice_hint.setText(
+            "Hey Jarvis está habilitado." if enabled else "Ative o Hey Jarvis quando quiser."
         )
 
     def set_busy(self, busy: bool) -> None:
@@ -601,13 +635,11 @@ class HUDWindow(QMainWindow):
         self.command_submitted.emit(text, False)
 
     def permit_close(self) -> None:
-        """Allow the controller to close the window after stopping background services."""
         self._close_permitted = True
 
     def closeEvent(self, event) -> None:
         if self._close_permitted:
             event.accept()
             return
-        # Alt+F4 and other native close requests must stop the whole app, not hide it.
         event.ignore()
         self.exit_requested.emit()
