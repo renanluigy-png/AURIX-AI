@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from aurix.branding import app_icon, brand_pixmap
+from aurix.build_info import APP_VERSION
 
 
 class CoreWidget(QWidget):
@@ -165,7 +166,7 @@ class HUDWindow(QMainWindow):
         brand_stack.setSpacing(1)
         brand = QLabel("AURIX")
         brand.setObjectName("brand")
-        tagline = QLabel("PERSONAL INTELLIGENCE")
+        tagline = QLabel(f"PERSONAL INTELLIGENCE  ·  v{APP_VERSION}")
         tagline.setObjectName("tagline")
         brand_stack.addWidget(brand)
         brand_stack.addWidget(tagline)
@@ -299,7 +300,7 @@ class HUDWindow(QMainWindow):
         hero_copy.addWidget(self.hero_description)
         chip_row = QHBoxLayout()
         chip_row.setSpacing(7)
-        for caption in ("IA CONVERSACIONAL", "AÇÕES CONTROLADAS", "VOZ LOCAL"):
+        for caption in ("IA CONVERSACIONAL", "AÇÕES CONTROLADAS", "VOZ INTEGRADA"):
             chip = QLabel(caption)
             chip.setObjectName("capabilityChip")
             chip_row.addWidget(chip)
@@ -431,11 +432,11 @@ class HUDWindow(QMainWindow):
             QLabel { background: transparent; }
             QLabel#brandMark { background: transparent; }
             QLabel#brand { color: #eff7ff; font-size: 20px; font-weight: 800; letter-spacing: 5px; }
-            QLabel#tagline { color: #7586a8; font-size: 8px; font-weight: 700; letter-spacing: 2px; }
+            QLabel#tagline { color: #7586a8; font-size: 9px; font-weight: 700; letter-spacing: 1.8px; }
             QFrame#topDivider { background: #1e2e49; border: 0; }
             QLabel#statusPill {
                 color: #a5f0ee; background: #102a32; border: 1px solid #285768;
-                border-radius: 10px; padding: 7px 12px; font-size: 9px; font-weight: 800; letter-spacing: 1px;
+                border-radius: 10px; padding: 7px 12px; font-size: 10px; font-weight: 800; letter-spacing: 1px;
             }
             QLabel#statusPill[state="listening"] { color: #a9f8df; background: #102f2d; border-color: #32786d; }
             QLabel#statusPill[state="thinking"] { color: #d1c6ff; background: #211d3d; border-color: #594c8a; }
@@ -448,7 +449,7 @@ class HUDWindow(QMainWindow):
             QPushButton#windowButton:hover { color: #effaff; background: #1b3150; border-color: #5579a5; }
             QPushButton#exitButton:hover { color: #fff; background: #7d3545; border-color: #c25b70; }
             QFrame#sidebar { background: #0d1525; border: 1px solid #202d48; border-radius: 16px; }
-            QLabel#sideCaption { color: #667895; font-size: 8px; font-weight: 800; letter-spacing: 1.8px; }
+            QLabel#sideCaption { color: #667895; font-size: 10px; font-weight: 800; letter-spacing: 1.6px; }
             QFrame#activeNavItem { background: #142641; border: 1px solid #2b5275; border-radius: 10px; }
             QLabel#activeNavGlyph { color: #79e9ef; font-size: 16px; }
             QLabel#activeNavText { color: #e5f5ff; font-size: 11px; font-weight: 700; }
@@ -457,9 +458,9 @@ class HUDWindow(QMainWindow):
                 border-radius: 9px; padding: 10px 7px; text-align: left; font-size: 10px;
             }
             QPushButton#sideSetting:hover { color: #f0f6ff; background: #18243b; border-color: #293a59; }
-            QLabel#sideSystemState { color: #7ce3d1; font-size: 10px; font-weight: 700; }
+            QLabel#sideSystemState { color: #7ce3d1; font-size: 11px; font-weight: 700; }
             QFrame#sideInfoCard { background: #111d31; border: 1px solid #273957; border-radius: 11px; }
-            QLabel#sideInfoCaption { color: #7284a1; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
+            QLabel#sideInfoCaption { color: #7284a1; font-size: 9px; font-weight: 800; letter-spacing: 1px; }
             QLabel#sideInfoValue { color: #7be4ef; font-size: 10px; font-weight: 800; }
             QLabel#sideInfoHint { color: #8494ae; font-size: 9px; }
             QLabel#sideFooter { color: #62728e; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
@@ -467,18 +468,18 @@ class HUDWindow(QMainWindow):
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #132943, stop:0.54 #17243d, stop:1 #211d40);
                 border: 1px solid #314d70; border-radius: 17px;
             }
-            QLabel#eyebrow { color: #87dce7; font-size: 8px; font-weight: 800; letter-spacing: 2px; }
-            QLabel#heroTitle { color: #f3f7ff; font-size: 25px; font-weight: 700; letter-spacing: -0.6px; }
-            QLabel#heroDescription { color: #b4c2d8; font-size: 10px; }
+            QLabel#eyebrow { color: #87dce7; font-size: 9px; font-weight: 800; letter-spacing: 2px; }
+            QLabel#heroTitle { color: #f3f7ff; font-size: 27px; font-weight: 700; letter-spacing: -0.6px; }
+            QLabel#heroDescription { color: #b4c2d8; font-size: 12px; }
             QLabel#capabilityChip {
                 color: #9dc8df; background: #182c48; border: 1px solid #355274;
-                border-radius: 6px; padding: 5px 7px; font-size: 7px; font-weight: 800; letter-spacing: .6px;
+                border-radius: 6px; padding: 5px 7px; font-size: 8px; font-weight: 800; letter-spacing: .6px;
             }
-            QLabel#engineLabel { color: #839bb8; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+            QLabel#engineLabel { color: #839bb8; font-size: 9px; font-weight: 700; letter-spacing: .8px; }
             QFrame#heroMode { min-width: 112px; max-width: 112px; background: #111c32; border: 1px solid #3a4266; border-radius: 12px; }
             QLabel#modeCaption { color: #7f8cac; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
             QLabel#modeValue { color: #a8e9ef; font-size: 19px; font-weight: 800; letter-spacing: 1px; }
-            QLabel#modeHint { color: #8693ad; font-size: 8px; }
+            QLabel#modeHint { color: #8693ad; font-size: 9px; }
             QLabel#sectionTitle { color: #d5e4f7; font-size: 9px; font-weight: 800; letter-spacing: 1.8px; }
             QLabel#sectionHint, QLabel#sessionLabel { color: #7184a1; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
             QPushButton#quickButton {
@@ -503,7 +504,7 @@ class HUDWindow(QMainWindow):
             }
             QPushButton#listenButton {
                 color: #062027; background: #82e7e8; border: 1px solid #b8ffff;
-                border-radius: 8px; padding: 10px 12px; font-size: 9px; font-weight: 900;
+                border-radius: 8px; padding: 10px 12px; font-size: 10px; font-weight: 900;
             }
             QPushButton#listenButton:hover { background: #b0ffff; }
             QPushButton#listenButton:disabled { color: #5d7d83; background: #203744; border-color: #304d58; }
@@ -518,7 +519,7 @@ class HUDWindow(QMainWindow):
             }
             QPushButton#sendButton:hover { background: #416591; border-color: #91b6df; }
             QPushButton#sendButton:disabled { color: #73839c; background: #1a2940; border-color: #2a3b57; }
-            QLabel#footer { color: #667995; font-size: 8px; font-weight: 700; letter-spacing: .8px; }
+            QLabel#footer { color: #667995; font-size: 9px; font-weight: 700; letter-spacing: .8px; }
             """
         )
         self.set_status("Pronto para ajudar.")
