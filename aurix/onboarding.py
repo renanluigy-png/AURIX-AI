@@ -5,8 +5,9 @@ from __future__ import annotations
 import os
 import shutil
 
-from PySide6.QtCore import QProcess, QUrl
+from PySide6.QtCore import QProcess, QUrl, Qt
 from PySide6.QtGui import QDesktopServices, QFont
+from aurix.branding import app_icon, brand_pixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -31,18 +32,38 @@ class SetupDialog(QDialog):
         self.settings = settings
         self._ollama_process: QProcess | None = None
         self._ollama_output = ""
-        self.setWindowTitle("Configuração · AURIX AI")
-        self.setMinimumWidth(580)
+        self.setWindowTitle("Configurações · AURIX AI")
+        self.setWindowIcon(app_icon())
+        self.setMinimumSize(650, 700)
+        self.resize(740, 780)
         self.setModal(True)
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(26, 24, 26, 22)
-        root.setSpacing(13)
+        root.setContentsMargins(28, 24, 28, 24)
+        root.setSpacing(15)
 
-        title = QLabel("Prepare sua inteligência")
-        title.setFont(QFont("Segoe UI", 19, QFont.Weight.DemiBold))
-        title.setStyleSheet("color: #8deaff;")
-        root.addWidget(title)
+        heading = QHBoxLayout()
+        heading.setSpacing(14)
+        mark = QLabel()
+        mark.setPixmap(brand_pixmap(62))
+        mark.setFixedSize(64, 64)
+        heading.addWidget(mark)
+        title_stack = QVBoxLayout()
+        title_stack.setSpacing(3)
+        eyebrow = QLabel("AURIX AI  /  CONTROL CENTER")
+        eyebrow.setObjectName("setupEyebrow")
+        title = QLabel("Configure sua assistente")
+        title.setObjectName("setupTitle")
+        title.setFont(QFont("Segoe UI", 20, QFont.Weight.DemiBold))
+        title_stack.addWidget(eyebrow)
+        title_stack.addWidget(title)
+        heading.addLayout(title_stack, 1)
+        root.addLayout(heading)
+
+        divider = QLabel()
+        divider.setFixedHeight(1)
+        divider.setObjectName("setupDivider")
+        root.addWidget(divider)
 
         intro = QLabel(
             "O AURIX usa um modelo de IA generativa real para conversar e selecionar ferramentas. "
@@ -52,11 +73,13 @@ class SetupDialog(QDialog):
             "(download único de aproximadamente 192 MB)."
         )
         intro.setWordWrap(True)
-        intro.setStyleSheet("color: #b8cedb;")
+        intro.setObjectName("setupIntro")
         root.addWidget(intro)
 
         form = QFormLayout()
-        form.setSpacing(10)
+        form.setSpacing(13)
+        form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         self.provider = QComboBox()
         self.provider.addItem("Ollama · IA local no computador", "ollama")
         self.provider.addItem("OpenAI API · IA online", "openai")
@@ -148,14 +171,38 @@ class SetupDialog(QDialog):
         root.addLayout(buttons)
 
         self.setStyleSheet(
-            "QDialog { background: #071523; color: #d5f6ff; } "
-            "QLabel { color: #cfe8f2; } "
-            "QComboBox, QLineEdit { background: #081e30; color: #e6fbff; "
-            "border: 1px solid #275a70; border-radius: 6px; padding: 8px; } "
-            "QPushButton { background: #102a3b; color: #c8edf7; border: 1px solid #28586d; "
-            "border-radius: 6px; padding: 7px 10px; } "
-            "QPushButton:hover { background: #163c52; } "
-            "QCheckBox { spacing: 8px; color: #d5f6ff; }"
+            """
+            QDialog { background: #080d19; color: #e9f3ff; }
+            QLabel { color: #d7e4f4; background: transparent; }
+            QLabel#setupEyebrow { color: #86dce7; font-size: 8px; font-weight: 800; letter-spacing: 2px; }
+            QLabel#setupTitle { color: #f2f7ff; font-size: 21px; font-weight: 700; }
+            QLabel#setupDivider { background: #243653; }
+            QLabel#setupIntro { color: #aebed2; font-size: 10px; line-height: 1.5; }
+            QFormLayout QLabel { color: #93a8c4; font-size: 10px; font-weight: 700; }
+            QComboBox, QLineEdit {
+                background: #101b2e; color: #edf5ff; border: 1px solid #314666;
+                border-radius: 8px; padding: 9px 10px; min-height: 22px;
+                selection-background-color: #355c82;
+            }
+            QComboBox:hover, QLineEdit:focus { border-color: #6b98b9; }
+            QComboBox::drop-down { border: 0; width: 24px; }
+            QComboBox QAbstractItemView {
+                background: #111e32; color: #edf5ff; selection-background-color: #294b70;
+                border: 1px solid #344b6c;
+            }
+            QPushButton {
+                background: #15243a; color: #c7d8ed; border: 1px solid #344867;
+                border-radius: 8px; padding: 9px 12px; font-size: 10px; font-weight: 700;
+            }
+            QPushButton:hover { background: #213854; border-color: #6385ad; color: #ffffff; }
+            QPushButton:disabled { color: #677894; background: #111a2a; border-color: #27354c; }
+            QCheckBox { spacing: 10px; color: #d5e1f0; font-size: 10px; }
+            QCheckBox::indicator {
+                width: 17px; height: 17px; background: #101c2e;
+                border: 1px solid #4b607f; border-radius: 5px;
+            }
+            QCheckBox::indicator:checked { background: #55cbd6; border-color: #8aeaf0; }
+            """
         )
         self._update_provider_ui()
 
