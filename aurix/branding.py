@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPen, QPixmap
+from PySide6.QtGui import QBrush, QColor, QIcon, QLinearGradient, QPainter, QPen, QPixmap
 
 
 def asset_path(name: str) -> Path:
@@ -54,7 +54,7 @@ def _draw_fallback_mark(size: int) -> QPixmap:
     gradient.setColorAt(0.0, QColor("#56e7ed"))
     gradient.setColorAt(0.5, QColor("#d8fbff"))
     gradient.setColorAt(1.0, QColor("#a68aff"))
-    painter.setPen(QPen(gradient, 34, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    painter.setPen(QPen(QBrush(gradient), 34, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
     painter.drawLine(154, 356, 256, 140)
     painter.drawLine(256, 140, 358, 356)
     painter.setPen(QPen(QColor("#7ee8f4"), 25, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
