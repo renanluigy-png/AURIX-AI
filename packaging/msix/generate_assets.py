@@ -1,41 +1,31 @@
-"""Generate the PNG assets required by the AURIX MSIX package."""
+"""Generate Microsoft Store artwork from the shared AURIX brand mark."""
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts.generate_brand_assets import build_mark
 
 
 def make_icon(size: tuple[int, int], destination: Path) -> None:
     width, height = size
-    image = Image.new("RGBA", size, (7, 21, 35, 255))
-    draw = ImageDraw.Draw(image)
-    scale = min(width, height)
-    margin = max(2, int(scale * 0.08))
-    draw.rounded_rectangle(
-        (margin, margin, width - margin - 1, height - margin - 1),
-        radius=max(2, int(scale * 0.18)),
-        outline=(72, 224, 249, 255),
-        width=max(1, int(scale * 0.035)),
+    canvas = Image.new("RGBA", size, (8, 13, 25, 255))
+    mark_size = min(width, height)
+    mark = build_mark(512).resize(
+        (mark_size, mark_size),
+        Image.Resampling.LANCZOS,
     )
-
-    cx = width / 2
-    top = height * 0.20
-    bottom = height * 0.78
-    half = width * 0.27
-    stroke = max(2, int(scale * 0.075))
-    left = (cx - half, bottom)
-    peak = (cx, top)
-    right = (cx + half, bottom)
-    draw.line((left, peak, right), fill=(200, 253, 255, 255), width=stroke, joint="curve")
-    draw.line(
-        (cx - half * 0.48, height * 0.59, cx + half * 0.48, height * 0.59),
-        fill=(72, 224, 249, 255),
-        width=stroke,
-    )
-    image.save(destination, format="PNG", optimize=True)
+    x = (width - mark_size) // 2
+    y = (height - mark_size) // 2
+    canvas.alpha_composite(mark, (x, y))
+    canvas.save(destination, format="PNG", optimize=True)
 
 
 def main() -> None:
