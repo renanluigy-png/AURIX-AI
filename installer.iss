@@ -8,6 +8,7 @@ AppId={{90B7629B-9B8C-42A4-A338-7D3A77AF30D1}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
+SetupIconFile=assets\aurix.ico
 DefaultDirName={localappdata}\Programs\AURIX AI
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes

@@ -9,11 +9,12 @@ import sys
 import threading
 
 from PySide6.QtCore import QObject, QRunnable, QThread, QThreadPool, QTimer, Signal, Slot, Qt
-from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QAction
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QProgressDialog, QSystemTrayIcon
 
 from aurix.brain import AssistantBrain
+from aurix.branding import app_icon
 from aurix.commands import parse_command
 from aurix.config import (
     APP_DATA_DIR,
@@ -74,20 +75,8 @@ def _create_instance_server(app: QApplication) -> tuple[QLocalServer | None, str
     return server, name
 
 
-def _make_icon() -> QIcon:
-    pixmap = QPixmap(64, 64)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    painter.setPen(QColor(82, 239, 255, 240))
-    painter.setBrush(QColor(5, 24, 44, 250))
-    painter.drawEllipse(4, 4, 56, 56)
-    painter.setPen(QColor(85, 225, 255, 240))
-    painter.drawEllipse(12, 12, 40, 40)
-    painter.setPen(QColor(200, 253, 255, 255))
-    painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, "A")
-    painter.end()
-    return QIcon(pixmap)
+def _make_icon():
+    return app_icon()
 
 
 class WorkerSignals(QObject):
@@ -637,6 +626,7 @@ def main() -> None:
 
     _configure_logging()
     app = QApplication(sys.argv)
+    app.setWindowIcon(app_icon())
     app.setApplicationName("AURIX AI")
     app.setOrganizationName("AURIX")
     app.setQuitOnLastWindowClosed(False)

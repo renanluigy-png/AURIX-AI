@@ -23,6 +23,14 @@ A distribuição pública do AURIX está migrando para **Microsoft Store (MSIX)*
 
 [Ver os builds do MSIX no GitHub Actions](https://github.com/renanluigy-png/AURIX-AI/actions/workflows/windows-installer.yml)
 
+## Identidade visual
+
+A interface desktop usa um símbolo orbital próprio em ciano e violeta. A mesma marca é aplicada ao cabeçalho do HUD, janela de configuração, bandeja do Windows, ícone do executável e instalador. O HUD foi reorganizado em uma área de trabalho com estado do sistema, acesso rápido, conversa e controles de voz.
+
+- Fonte vetorial da marca: `assets/aurix-mark.svg`.
+- Os PNGs e o ícone multi-resolução do Windows são gerados durante o build por `scripts/generate_brand_assets.py`.
+- O ícone do executável e do instalador é incorporado no empacotamento Windows; não depende apenas da imagem do README.
+
 ## Visão geral
 
 | Módulo | O que entrega |
