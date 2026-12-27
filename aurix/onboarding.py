@@ -144,10 +144,7 @@ class SetupDialog(QDialog):
             "do Windows. O acesso ao microfone depende das configurações do Windows."
         )
         privacy.setWordWrap(True)
-        privacy.setStyleSheet(
-            "color: #8da9ba; background: #0a1c2b; border: 1px solid #1b4e64; "
-            "border-radius: 8px; padding: 10px;"
-        )
+        privacy.setObjectName("privacyCard")
         root.addWidget(privacy)
 
         permissions = QPushButton("Abrir configurações de privacidade do microfone do Windows")
@@ -160,12 +157,8 @@ class SetupDialog(QDialog):
         later.clicked.connect(self._continue_without_ai)
         buttons.addWidget(later)
         save = QPushButton("Salvar e iniciar AURIX")
+        save.setObjectName("saveButton")
         save.setDefault(True)
-        save.setStyleSheet(
-            "QPushButton { background: #087b9b; color: white; border: 1px solid #4ddbf5; "
-            "border-radius: 7px; padding: 9px 15px; font-weight: 600; } "
-            "QPushButton:hover { background: #0c93b4; }"
-        )
         save.clicked.connect(self._save)
         buttons.addWidget(save)
         root.addLayout(buttons)
@@ -177,11 +170,15 @@ class SetupDialog(QDialog):
             QLabel#setupEyebrow { color: #86dce7; font-size: 8px; font-weight: 800; letter-spacing: 2px; }
             QLabel#setupTitle { color: #f2f7ff; font-size: 21px; font-weight: 700; }
             QLabel#setupDivider { background: #243653; }
-            QLabel#setupIntro { color: #aebed2; font-size: 10px; line-height: 1.5; }
-            QFormLayout QLabel { color: #93a8c4; font-size: 10px; font-weight: 700; }
+            QLabel#setupIntro { color: #aebed2; font-size: 11px; }
+            QLabel#privacyCard {
+                color: #a8bad2; background: #111d31; border: 1px solid #304463;
+                border-radius: 10px; padding: 12px; font-size: 10px;
+            }
+            QFormLayout QLabel { color: #a2b4cd; font-size: 11px; font-weight: 700; }
             QComboBox, QLineEdit {
                 background: #101b2e; color: #edf5ff; border: 1px solid #314666;
-                border-radius: 8px; padding: 9px 10px; min-height: 22px;
+                border-radius: 8px; padding: 10px 11px; min-height: 24px; font-size: 11px;
                 selection-background-color: #355c82;
             }
             QComboBox:hover, QLineEdit:focus { border-color: #6b98b9; }
@@ -192,9 +189,14 @@ class SetupDialog(QDialog):
             }
             QPushButton {
                 background: #15243a; color: #c7d8ed; border: 1px solid #344867;
-                border-radius: 8px; padding: 9px 12px; font-size: 10px; font-weight: 700;
+                border-radius: 8px; padding: 10px 13px; font-size: 11px; font-weight: 700;
             }
             QPushButton:hover { background: #213854; border-color: #6385ad; color: #ffffff; }
+            QPushButton#saveButton {
+                color: #07222a; background: #78e0e7; border: 1px solid #b2faff;
+                border-radius: 9px; padding: 10px 16px; font-size: 11px; font-weight: 900;
+            }
+            QPushButton#saveButton:hover { background: #a5f4f5; }
             QPushButton:disabled { color: #677894; background: #111a2a; border-color: #27354c; }
             QCheckBox { spacing: 10px; color: #d5e1f0; font-size: 10px; }
             QCheckBox::indicator {
